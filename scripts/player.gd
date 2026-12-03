@@ -449,8 +449,10 @@ func _physics_process(delta: float) -> void:
 			shoot_cooldown = fire_rate
 			_on_shoot_timer_timeout()
 	else:
-		target_aim_angle = -PI * 0.5
-		aim_angle = lerp_angle(aim_angle, target_aim_angle, minf(1.0, delta * 14.0))
+		# Posa naturale pronta all'azione (arma leggermente inclinata in avanti, MAI dritta verso l'alto!)
+		var idle_left: bool = bool(get_meta("_last_face_left", false))
+		target_aim_angle = (PI + 0.16) if idle_left else -0.16
+		aim_angle = lerp_angle(aim_angle, target_aim_angle, minf(1.0, delta * 12.0))
 		shoot_cooldown = maxf(0.055, shoot_cooldown - delta)
 
 func _process(delta: float) -> void:

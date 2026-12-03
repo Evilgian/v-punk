@@ -57,9 +57,9 @@ jobs:
       - name: Imposta Versione Build & Compila APK Android
         run: |
           mkdir -p build/android
-          VERSION_TAG="v3.0.${{ github.run_number }}"
-          VERSION_NAME="3.0.${{ github.run_number }}"
-          VERSION_CODE=$((1100 + ${{ github.run_number }}))
+          VERSION_TAG="v3.1.${{ github.run_number }}"
+          VERSION_NAME="3.1.${{ github.run_number }}"
+          VERSION_CODE=$((1200 + ${{ github.run_number }}))
           echo "Compilazione versione: $VERSION_TAG (code: $VERSION_CODE)"
 
           sed -i "s/const GAME_VERSION: String = \".*\"/const GAME_VERSION: String = \"$VERSION_TAG\"/g" scripts/global.gd
@@ -76,32 +76,30 @@ jobs:
       - name: Carica APK negli Artifacts
         uses: actions/upload-artifact@v4
         with:
-          name: V-Punk-v3.0.${{ github.run_number }}-APK
-          path: build/android/V-Punk-v3.0.${{ github.run_number }}.apk
+          name: V-Punk-v3.1.${{ github.run_number }}-APK
+          path: build/android/V-Punk-v3.1.${{ github.run_number }}.apk
 
       - name: Pubblica Release Versionata su GitHub Releases
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v3.0.${{ github.run_number }}
-          name: "V-PUNK: Rogue Protocol — Release v3.0.${{ github.run_number }}"
+          tag_name: v3.1.${{ github.run_number }}
+          name: "V-PUNK: Rogue Protocol — Release v3.1.${{ github.run_number }}"
           make_latest: true
           body: |
-            ### V-PUNK: Rogue Protocol — Versione `v3.0.${{ github.run_number }}` (UI Dark-Glass Moderna, Mappa Settori Chiara & Movimenti Naturali)
+            ### V-PUNK: Rogue Protocol — Versione `v3.1.${{ github.run_number }}` (Selettore Capitoli 3D Stile Archero, Arma Eroe Naturale & Nemici Animati)
 
-            #### 1. Restyling Completo UI Cyberpunk (Modern Dark-Glass Sci-Fi)
-            - **Nuovo Pack 9-Slice Moderno**: sostituiti tutti i vecchi pulsanti e pannelli piatti con superfici dark-glass satinate, gradienti morbidi, riflessi speculari superiori e bottoni primari ambra-oro 3D su tutte le schermate.
+            #### 1. Selettore Capitoli 3D Stile *Archero* & Home Pulita
+            - **Addio sticker piatto del Boss e lista compatta**: nella Home ora spicca il diorama 3D pulito del capitolo (con lento effetto Ken Burns e particelle atmosferiche).
+            - **Modale Selettore 3D (`🗺️ SCEGLI CAPITOLO ▾` o tocco sulla card)**: grandi card visuali 3D per tutti i 12 Capitoli con stato immediato (`✓ COMPLETATO`, `▶ IN CORSO`, `★ PREMI PRONTI`, `🔒 BLOCCATO`) e barra avanzamento zone.
 
-            #### 2. Selezione Mondi & Stato Completamento Immediati
-            - **Contatore `✓ COMPLETATI: X / 12`** e griglia 12 settori più grande e leggibile (`✓` verde smeraldo sempre visibile anche sul mondo selezionato, `🔒` per i bloccati, `★` per premi pronti).
-            - **Badge di Stato Grande** nella card del mondo (`✓ SETTORE COMPLETATO AL 100%` / `▶ SETTORE ATTIVO` / `🔒 BLOCCATO`).
-
-            #### 3. Movimenti Eroe e Nemici Fluidi e Naturali
-            - Rimosso lo scatto del frame frontale nella corsa dell'eroe, aggiunta accelerazione/decelerazione morbida, isteresi sul flip sinistra/destra per eroe/nemici/boss e rimosso l'effetto deformazione "gelatina" sui nemici.
+            #### 2. Impugnatura Arma Naturale & Nemici più Vivi
+            - **Arma ergonomica**: eliminata la rotazione innaturale a 90° verso l'alto; ora l'eroe impugna l'arma in modo naturale al fianco/mani in idle e in combattimento.
+            - **Nemici dinamici**: passo alternato con rimbalzo/squash e polvere a terra per i nemici terrestri, hover a figura-8 con propulsori HDR per i droni.
 
             ---
-            **Installazione / Aggiornamento**: scarica **`V-Punk-v3.0.${{ github.run_number }}.apk`** qui sotto sul tuo smartphone Android e aprilo per aggiornare direttamente l'app mantenendo tutti i salvataggi (`versionCode` incrementato).
+            **Installazione / Aggiornamento**: scarica **`V-Punk-v3.1.${{ github.run_number }}.apk`** qui sotto sul tuo smartphone Android e aprilo per aggiornare direttamente l'app mantenendo tutti i salvataggi (`versionCode` incrementato).
           files: |
-            build/android/V-Punk-v3.0.${{ github.run_number }}.apk
+            build/android/V-Punk-v3.1.${{ github.run_number }}.apk
             build/android/V-Punk.apk
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

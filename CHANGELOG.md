@@ -1,5 +1,20 @@
 # Changelog — V-Punk: Rogue Protocol
 
+## v3.1 — Selettore Capitoli 3D Stile Archero, Impugnatura Arma Naturale & Nemici Animati
+
+### 1. Selettore Mondi 3D Stile *Archero* & Home Pulita
+- **Addio Griglia Compatta & Sticker Piatto del Boss**: rimosso il modello 2D piatto del Boss sovrapposto allo sfondo nella Home; ora la card mostra il **diorama 3D pulito del mondo** con lento effetto Ken Burns (zoom + parallasse) e particelle atmosferiche fluttuanti.
+- **Nuovo Selettore Capitoli 3D Modale (`🗺️ SCEGLI CAPITOLO ▾` o tocco sulla scheda)**: apre una vista full-screen stile *Archero* con **grandi card 3D visuali** per tutti i 12 Capitoli, ciascuna con sfondo diorama 3D, badge **`✓ COMPLETATO`** / **`▶ IN CORSO`** / **`🔒 BLOCCATO`** / **`★ PREMI PRONTI`** e barra di avanzamento zone.
+
+### 2. Impugnatura Arma Eroe Ergonomica & Naturale
+- **Mai più arma puntata dritta in verticale a 90°**: in idle l'eroe tiene l'arma in posa tattica naturale inclinata in avanti (`-9°`), e in combattimento l'angolo visivo dell'arma resta in un cono ergonomico (`±33°`) ancorato al fianco/mani (mentre i proiettili continuano a seguire la traiettoria esatta verso il bersaglio!).
+
+### 3. Nemici più Vivi e Dinamici in Arena
+- **Passo Energico & Polvere a Terra**: i nemici terrestri ora eseguono un vero passo/rimbalzo alternato con squash all'atterraggio e piccole scintille/polvere al contatto col terreno.
+- **Droni Dinamici**: hover fluido a figura-8 con banking in curva e getti propulsori HDR pulsanti.
+
+---
+
 ## v3.0 — Restyling UI Dark-Glass Moderno, Selezione Mondi Chiara & Animazioni Naturali
 
 ### 1. Restyling Completo della UI Cyberpunk (Modern Dark-Glass Sci-Fi)

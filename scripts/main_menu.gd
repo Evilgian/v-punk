@@ -482,75 +482,71 @@ func _setup_procedural_menu_models() -> void:
 			var w_idx: int = maxi(1, WorldDB.world_order.find(wid) + 1)
 			var tot_worlds: int = maxi(12, WorldDB.world_order.size())
 			var is_locked: bool = (w_idx > Global.max_unlocked_world)
-			var acc: Color = Color(1.0, 0.05, 0.28, 1.0) if is_locked else (w.accent_color if w else CyberTheme.COL_CYAN)
+			var best_r: int = Global.get_world_best_room(wid) if Global.has_method("get_world_best_room") else 0
+			var tot_r: int = maxi(1, w.total_rooms) if w else 10
+			var is_cleared: bool = (not is_locked and best_r >= tot_r)
+			var acc: Color = CyberTheme.COL_MAGENTA if is_locked else (CyberTheme.COL_GREEN if is_cleared else (w.accent_color if w else CyberTheme.COL_CYAN))
+
 			var banner_tex: Texture2D = CyberTheme.get_model_texture("res://assets/cyber_models/banner_" + wid + ".png")
 			var rect := Rect2(Vector2.ZERO, p_sz)
 			if banner_tex:
-				# Fondale HD 800x450 con leggero effetto parallasse dinamico!
+				# Showcase 3D Pulito stile Archero: diorama HD con Ken Burns zoom+parallasse morbido (ZERO sticker piatti sopra!)
 				var tw: float = float(banner_tex.get_width())
 				var th: float = float(banner_tex.get_height())
-				var sc: float = maxf(p_sz.x / maxf(1.0, tw), p_sz.y / maxf(1.0, th)) * 1.04
+				var kb_zoom: float = 1.06 + sin(menu_anim_t * 0.45) * 0.025
+				var sc: float = maxf(p_sz.x / maxf(1.0, tw), p_sz.y / maxf(1.0, th)) * kb_zoom
 				var src_w: float = p_sz.x / sc
 				var src_h: float = p_sz.y / sc
-				var pan_x: float = sin(menu_anim_t * 0.55) * minf(12.0, maxf(0.0, (tw - src_w) * 0.45))
-				var src_rect := Rect2(Vector2((tw - src_w) * 0.5 + pan_x, (th - src_h) * 0.5), Vector2(src_w, src_h))
-				var bg_tint := Color(0.38, 0.34, 0.46, 1.0) if is_locked else Color.WHITE
+				var pan_x: float = sin(menu_anim_t * 0.42) * minf(18.0, maxf(0.0, (tw - src_w) * 0.48))
+				var pan_y: float = cos(menu_anim_t * 0.31) * minf(8.0, maxf(0.0, (th - src_h) * 0.40))
+				var src_rect := Rect2(Vector2((tw - src_w) * 0.5 + pan_x, (th - src_h) * 0.5 + pan_y), Vector2(src_w, src_h))
+				var bg_tint := Color(0.32, 0.30, 0.40, 1.0) if is_locked else Color(1.02, 1.02, 1.05, 1.0)
 				boss_holo_node.draw_texture_rect_region(banner_tex, rect, src_rect, bg_tint)
 			else:
 				boss_holo_node.draw_rect(rect, Color(0.03, 0.04, 0.08, 0.98), true)
 
-			# Vignettatura cinematografica inferiore per staccare Boss 3D e telemetria HUD
+			# Particelle atmosferiche fluttuanti nel diorama 3D
+			if not is_locked:
+				for p_i in range(10):
+					var px: float = fmod(float(p_i) * 67.3 + menu_anim_t * (12.0 + float(p_i % 3) * 5.0), p_sz.x)
+					var py: float = fmod(p_sz.y - (float(p_i) * 41.7 + menu_anim_t * (18.0 + float(p_i % 4) * 6.0)), p_sz.y)
+					if py < 0.0: py += p_sz.y
+					var pa: float = 0.25 + 0.35 * absf(sin(menu_anim_t * 2.2 + float(p_i)))
+					boss_holo_node.draw_circle(Vector2(px, py), 2.4, Color(acc.r, acc.g, acc.b, pa))
+
+			# Sfumatura cinematografica inferiore per leggibilità testo
 			boss_holo_node.draw_polygon(
-				PackedVector2Array([Vector2(0, p_sz.y * 0.44), Vector2(p_sz.x, p_sz.y * 0.44), Vector2(p_sz.x, p_sz.y), Vector2(0, p_sz.y)]),
-				PackedColorArray([Color(0.01, 0.015, 0.04, 0.0), Color(0.01, 0.015, 0.04, 0.0), Color(0.01, 0.015, 0.04, 0.86), Color(0.01, 0.015, 0.04, 0.86)])
+				PackedVector2Array([Vector2(0, p_sz.y * 0.48), Vector2(p_sz.x, p_sz.y * 0.48), Vector2(p_sz.x, p_sz.y), Vector2(0, p_sz.y)]),
+				PackedColorArray([Color(0.01, 0.015, 0.04, 0.0), Color(0.01, 0.015, 0.04, 0.0), Color(0.01, 0.02, 0.05, 0.90), Color(0.01, 0.02, 0.05, 0.90)])
 			)
 
-			# Cornice chirurgica Cyberpunk 2077 + mirini telemetrici
-			boss_holo_node.draw_rect(rect, Color(acc.r, acc.g, acc.b, 0.85), false, 2.0)
-			boss_holo_node.draw_rect(Rect2(Vector2(0, 0), Vector2(5, p_sz.y)), acc, true)
+			# Cornice sottile moderna con glow del bioma
+			boss_holo_node.draw_rect(rect, Color(acc.r, acc.g, acc.b, 0.85), false, 2.2)
 
 			var fnt: Font = CyberTheme.get_cyber_font(true)
 			if fnt and w:
-				var sec_str := "SETTORE %02d / %02d" % [w_idx, tot_worlds]
-				boss_holo_node.draw_rect(Rect2(Vector2(12, 10), Vector2(158, 28)), Color(0.02, 0.03, 0.06, 0.92), true)
-				boss_holo_node.draw_rect(Rect2(Vector2(12, 10), Vector2(3, 28)), acc, true)
-				boss_holo_node.draw_string(fnt, Vector2(22, 30), sec_str, HORIZONTAL_ALIGNMENT_LEFT, -1, 15, Color.WHITE)
+				# Pillola alto-sinistra: CAPITOLO XX / 12
+				var sec_str := "CAPITOLO %02d / %02d" % [w_idx, tot_worlds]
+				boss_holo_node.draw_rect(Rect2(Vector2(12, 10), Vector2(166, 30)), Color(0.03, 0.05, 0.10, 0.86), true)
+				boss_holo_node.draw_rect(Rect2(Vector2(12, 10), Vector2(166, 30)), Color(acc.r, acc.g, acc.b, 0.72), false, 1.4)
+				boss_holo_node.draw_string(fnt, Vector2(22, 30), sec_str, HORIZONTAL_ALIGNMENT_LEFT, 150.0, 15, Color.WHITE)
 
-				var right_tag := "[ CRIPTATO ]" if is_locked else ("[ CHIUDI INTEL ]" if world_intel_open else "[ INTEL » ]")
-				var rt_w: float = 136.0
-				boss_holo_node.draw_rect(Rect2(Vector2(p_sz.x - rt_w - 10.0, 10.0), Vector2(rt_w, 28.0)), Color(0.02, 0.03, 0.06, 0.90), true)
-				boss_holo_node.draw_rect(Rect2(Vector2(p_sz.x - rt_w - 10.0, 10.0), Vector2(rt_w, 28.0)), Color(acc.r, acc.g, acc.b, 0.72), false, 1.2)
-				boss_holo_node.draw_string(fnt, Vector2(p_sz.x - rt_w - 4.0, 30.0), right_tag, HORIZONTAL_ALIGNMENT_CENTER, rt_w - 8.0, 14, CyberTheme.COL_YELLOW if (not is_locked and world_intel_open) else acc)
+				# Pillola alto-destra: Stato immediato (COMPLETATO / ZONA X/Y / BLOCCATO)
+				var st_txt := "🔒 BLOCCATO" if is_locked else ("✓ COMPLETATO" if is_cleared else ("▶ ZONA %d/%d" % [best_r, tot_r]))
+				var st_bg := Color(0.28, 0.05, 0.12, 0.92) if is_locked else (Color(0.03, 0.28, 0.18, 0.94) if is_cleared else Color(0.04, 0.14, 0.26, 0.90))
+				var st_fg := Color(1.0, 0.52, 0.62, 1.0) if is_locked else (Color(0.50, 1.0, 0.76, 1.0) if is_cleared else Color(0.62, 0.95, 1.0, 1.0))
+				var rt_w: float = 148.0
+				boss_holo_node.draw_rect(Rect2(Vector2(p_sz.x - rt_w - 12.0, 10.0), Vector2(rt_w, 30.0)), st_bg, true)
+				boss_holo_node.draw_rect(Rect2(Vector2(p_sz.x - rt_w - 12.0, 10.0), Vector2(rt_w, 30.0)), acc, false, 1.5)
+				boss_holo_node.draw_string(fnt, Vector2(p_sz.x - rt_w - 8.0, 30.0), st_txt, HORIZONTAL_ALIGNMENT_CENTER, rt_w - 8.0, 14, st_fg)
 
-				# Barra inferiore sintetica (zero spoiler prolissi!)
-				var b_tag := ("BERSAGLIO CRIPTATO  //  SBLOCCA SETTORE %02d" % (w_idx - 1)) if is_locked else ("BERSAGLIO: " + w.boss_name + "   •   BOTTINO x" + str(w.reward_multiplier))
-				boss_holo_node.draw_string(fnt, Vector2(14, p_sz.y - 11.0), b_tag, HORIZONTAL_ALIGNMENT_LEFT, p_sz.x - 24.0, 14, Color(1.0, 0.42, 0.52, 0.96) if is_locked else Color(0.92, 0.96, 1.0, 0.95))
-
-				if world_intel_open and not is_locked:
-					var ir := Rect2(Vector2(12.0, p_sz.y - 98.0), Vector2(p_sz.x - 24.0, 62.0))
-					boss_holo_node.draw_rect(ir, Color(0.02, 0.03, 0.06, 0.94), true)
-					boss_holo_node.draw_rect(ir, CyberTheme.COL_YELLOW, false, 1.5)
-					boss_holo_node.draw_string(fnt, Vector2(22.0, ir.position.y + 22.0), w.description, HORIZONTAL_ALIGNMENT_LEFT, ir.size.x - 18.0, 13, Color.WHITE)
-					boss_holo_node.draw_string(fnt, Vector2(22.0, ir.position.y + 46.0), "ZONE: " + str(w.total_rooms) + "   •   MINACCIA OSTILI: x" + str(w.enemy_hp_multiplier) + "   •   ANOMALIA: " + w.trap_type, HORIZONTAL_ALIGNMENT_LEFT, ir.size.x - 18.0, 13, CyberTheme.COL_YELLOW)
-
-			if is_instance_valid(boss_actor_node):
-				var dyn_sc: float = clampf(p_sz.y / 205.0, 1.15, 1.48)
-				boss_actor_node.position = Vector2(p_sz.x * 0.5, p_sz.y * 0.57)
-				boss_actor_node.scale = Vector2(dyn_sc, dyn_sc)
-				boss_actor_node.modulate = Color(0.03, 0.04, 0.07, 0.95) if is_locked else Color.WHITE
+				# Info Boss + invito a toccare per aprire il selettore 3D Archero
+				var b_tag := ("🔒 SBLOCCA COMPLETANDO CAPITOLO %02d" % maxi(1, w_idx - 1)) if is_locked else ("BOSS: " + w.boss_name + "  •  BOTTINO x" + str(w.reward_multiplier))
+				boss_holo_node.draw_string(fnt, Vector2(14, p_sz.y - 30.0), b_tag, HORIZONTAL_ALIGNMENT_LEFT, p_sz.x - 28.0, 15, Color(1.0, 0.50, 0.60, 0.98) if is_locked else Color.WHITE)
+				boss_holo_node.draw_string(fnt, Vector2(14, p_sz.y - 10.0), "TOCCA LA SCHEDA PER SCEGLIERE UN CAPITOLO ▾", HORIZONTAL_ALIGNMENT_LEFT, p_sz.x - 28.0, 12, Color(0.70, 0.88, 1.0, 0.86))
 		)
 		preview_icon.add_child(boss_holo_node)
-
-		boss_actor_node = Node2D.new()
-		boss_actor_node.position = Vector2(258, 140)
-		boss_actor_node.scale = Vector2(1.24, 1.24)
-		boss_actor_node.draw.connect(func():
-			var w: WorldData = WorldDB.get_selected_world()
-			var wid: String = w.id if w else "world_1"
-			var bcol: Color = w.boss_color if w else Color(0, 0.94, 1, 1)
-			CyberModels.draw_boss(boss_actor_node, wid, menu_anim_t, bcol, false, PI * 0.5 + sin(menu_anim_t * 1.4) * 0.18)
-		)
-		boss_holo_node.add_child(boss_actor_node)
+		boss_actor_node = null
 
 	var hero_center: TextureRect = find_child("HeroCenter", true, false) as TextureRect
 	if hero_center:
@@ -872,15 +868,8 @@ func _on_world_preview_gui_input(event: InputEvent) -> void:
 				if absf(dx) >= 36.0:
 					_cycle_world(-1 if dx > 0.0 else 1)
 				else:
-					var w: WorldData = WorldDB.get_selected_world()
-					var w_num: int = WorldDB.world_order.find(w.id) + 1 if w else 1
-					if w_num <= Global.max_unlocked_world:
-						world_intel_open = not world_intel_open
-						SoundFX.play_click()
-						if is_instance_valid(boss_holo_node):
-							boss_holo_node.queue_redraw()
-					else:
-						SoundFX.play_hit()
+					SoundFX.play_click()
+					_open_world_selector_modal()
 			world_swipe_active = false
 	elif event is InputEventMouseMotion and world_swipe_active and not world_swipe_handled:
 		var dx_m: float = event.position.x - world_swipe_start.x
@@ -898,13 +887,8 @@ func _on_world_preview_gui_input(event: InputEvent) -> void:
 				if absf(dx_t) >= 36.0:
 					_cycle_world(-1 if dx_t > 0.0 else 1)
 				else:
-					var w2: WorldData = WorldDB.get_selected_world()
-					var w_num2: int = WorldDB.world_order.find(w2.id) + 1 if w2 else 1
-					if w_num2 <= Global.max_unlocked_world:
-						world_intel_open = not world_intel_open
-						SoundFX.play_click()
-						if is_instance_valid(boss_holo_node):
-							boss_holo_node.queue_redraw()
+					SoundFX.play_click()
+					_open_world_selector_modal()
 			world_swipe_active = false
 
 func _select_world_by_id(target_id: String, anim_dir: int = 1) -> void:
@@ -1001,172 +985,245 @@ func _rebuild_sector_node_strip(selected_world: WorldData) -> void:
 		wc_vbox.remove_child(old_strip)
 		old_strip.queue_free()
 
-	var strip_box := VBoxContainer.new()
+	var strip_box := HBoxContainer.new()
 	strip_box.name = "SectorNodeStrip"
-	strip_box.add_theme_constant_override("separation", 8)
+	strip_box.add_theme_constant_override("separation", 10)
+	strip_box.alignment = BoxContainer.ALIGNMENT_CENTER
 
-	# Calcola quanti mondi sono effettivamente completati per il riepilogo immediato in cima!
+	# Calcola quanti capitoli sono completati per il badge riepilogativo
 	var total_worlds: int = WorldDB.world_order.size()
 	var cleared_count: int = 0
+	var any_claimable: bool = false
 	for wid_c in WorldDB.world_order:
 		var wo_c: WorldData = WorldDB.worlds.get(wid_c, null) as WorldData
 		var br_c: int = Global.get_world_best_room(wid_c) if Global.has_method("get_world_best_room") else 0
 		if wo_c != null and br_c >= wo_c.total_rooms:
 			cleared_count += 1
+		if WorldDB.has_method("count_claimable_milestones") and WorldDB.count_claimable_milestones(wid_c) > 0:
+			any_claimable = true
 
-	var top_summary := HBoxContainer.new()
-	top_summary.add_theme_constant_override("separation", 8)
-	var lbl_camp := Label.new()
-	lbl_camp.text = "MAPPA SETTORI"
-	lbl_camp.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	lbl_camp.add_theme_font_size_override("font_size", 14)
-	CyberTheme.style_label(lbl_camp, Color(0.74, 0.86, 0.98, 0.95), 2)
-	top_summary.add_child(lbl_camp)
-
+	var prog_pill := PanelContainer.new()
+	prog_pill.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	prog_pill.add_theme_stylebox_override("panel", CyberTheme.make_glass_counter_box(CyberTheme.COL_GREEN if cleared_count > 0 else CyberTheme.COL_CYAN))
 	var lbl_prog := Label.new()
 	lbl_prog.text = "✓ COMPLETATI: %d / %d" % [cleared_count, total_worlds]
-	lbl_prog.add_theme_font_size_override("font_size", 14)
-	CyberTheme.style_label(lbl_prog, CyberTheme.COL_GREEN if cleared_count > 0 else Color(0.68, 0.78, 0.90, 0.90), 2)
-	top_summary.add_child(lbl_prog)
-	strip_box.add_child(top_summary)
+	lbl_prog.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	lbl_prog.add_theme_font_size_override("font_size", 15)
+	CyberTheme.style_label(lbl_prog, CyberTheme.COL_GREEN if cleared_count > 0 else Color(0.76, 0.90, 1.0, 1.0), 2)
+	prog_pill.add_child(lbl_prog)
+	strip_box.add_child(prog_pill)
 
-	var grid := GridContainer.new()
-	grid.columns = 6
-	grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	grid.add_theme_constant_override("h_separation", 7)
-	grid.add_theme_constant_override("v_separation", 7)
-	strip_box.add_child(grid)
-
-	var sel_idx: int = WorldDB.world_order.find(selected_world.id)
-	for i in range(WorldDB.world_order.size()):
-		var wid: String = WorldDB.world_order[i]
-		var w_obj: WorldData = WorldDB.worlds.get(wid, null) as WorldData
-		var w_num: int = i + 1
-		var is_sel: bool = (wid == selected_world.id)
-		var is_unl: bool = (w_num <= Global.max_unlocked_world)
-		var best_r: int = Global.get_world_best_room(wid) if Global.has_method("get_world_best_room") else 0
-		var is_cleared: bool = (w_obj != null and best_r >= w_obj.total_rooms)
-		var has_claim: bool = (WorldDB.count_claimable_milestones(wid) > 0) if WorldDB.has_method("count_claimable_milestones") else false
-
-		var n_btn := Button.new()
-		n_btn.custom_minimum_size = Vector2(0, 42)
-		n_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		n_btn.mouse_filter = Control.MOUSE_FILTER_PASS
-		n_btn.action_mode = BaseButton.ACTION_MODE_BUTTON_RELEASE
-		n_btn.focus_mode = Control.FOCUS_NONE
-		n_btn.add_theme_font_size_override("font_size", 15)
-		var f_bold := CyberTheme.get_cyber_font(true)
-		if f_bold:
-			n_btn.add_theme_font_override("font", f_bold)
-
-		var num_str := "%02d" % w_num
-		if has_claim:
-			n_btn.text = "★ " + num_str
-		elif is_cleared:
-			n_btn.text = "✓ " + num_str
-		elif not is_unl:
-			n_btn.text = "🔒" + num_str
-		else:
-			n_btn.text = "▶ " + num_str if is_sel else num_str
-
-		var sb := StyleBoxFlat.new()
-		var w_acc: Color = w_obj.accent_color if w_obj else CyberTheme.COL_CYAN
-		if is_cleared:
-			# Il verde smeraldo resta SEMPRE visibile anche quando il settore è selezionato!
-			sb.bg_color = Color(0.05, 0.34, 0.22, 0.98) if is_sel else Color(0.03, 0.20, 0.14, 0.95)
-			sb.border_color = Color.WHITE if is_sel else CyberTheme.COL_GREEN
-			sb.border_width_left = 2 if is_sel else 1
-			sb.border_width_top = 2 if is_sel else 1
-			sb.border_width_right = 2 if is_sel else 1
-			sb.border_width_bottom = 3 if is_sel else 2
-			if is_sel:
-				sb.shadow_color = Color(CyberTheme.COL_GREEN.r, CyberTheme.COL_GREEN.g, CyberTheme.COL_GREEN.b, 0.45)
-				sb.shadow_size = 6
-		elif is_sel and is_unl:
-			sb.bg_color = Color(0.98, 0.76, 0.16, 1.0)
-			sb.border_color = Color.WHITE
-			sb.border_width_left = 2; sb.border_width_top = 2; sb.border_width_right = 2; sb.border_width_bottom = 3
-			sb.shadow_color = Color(0.98, 0.76, 0.16, 0.42)
-			sb.shadow_size = 6
-		elif is_sel and not is_unl:
-			sb.bg_color = Color(0.28, 0.07, 0.14, 0.96)
-			sb.border_color = CyberTheme.COL_MAGENTA
-			sb.border_width_left = 2; sb.border_width_top = 2; sb.border_width_right = 2; sb.border_width_bottom = 2
-		elif has_claim:
-			sb.bg_color = Color(0.26, 0.20, 0.04, 0.96)
-			sb.border_color = Color(1.0, 0.82, 0.22, 1.0)
-			sb.border_width_left = 1; sb.border_width_top = 1; sb.border_width_right = 1; sb.border_width_bottom = 2
-		elif is_unl:
-			sb.bg_color = Color(0.06, 0.10, 0.18, 0.94)
-			sb.border_color = Color(w_acc.r, w_acc.g, w_acc.b, 0.72)
-			sb.border_width_left = 1; sb.border_width_top = 1; sb.border_width_right = 1; sb.border_width_bottom = 2
-		else:
-			sb.bg_color = Color(0.03, 0.04, 0.07, 0.72)
-			sb.border_color = Color(0.18, 0.23, 0.34, 0.38)
-			sb.border_width_left = 1; sb.border_width_top = 1; sb.border_width_right = 1; sb.border_width_bottom = 1
-		sb.corner_radius_top_left = 9; sb.corner_radius_top_right = 9
-		sb.corner_radius_bottom_left = 9; sb.corner_radius_bottom_right = 9
-		sb.content_margin_left = 4; sb.content_margin_right = 4
-		sb.content_margin_top = 4; sb.content_margin_bottom = 4
-
-		n_btn.add_theme_stylebox_override("normal", sb)
-		n_btn.add_theme_stylebox_override("hover", sb)
-		n_btn.add_theme_stylebox_override("pressed", sb)
-		if is_sel and is_unl and not is_cleared:
-			n_btn.add_theme_color_override("font_color", Color(0.05, 0.06, 0.10, 1.0))
-			n_btn.add_theme_constant_override("outline_size", 0)
-		else:
-			var fc := Color(0.55, 1.0, 0.78, 1.0) if is_cleared else (CyberTheme.COL_YELLOW if has_claim else (Color.WHITE if is_unl else Color(0.45, 0.52, 0.64, 0.65)))
-			n_btn.add_theme_color_override("font_color", fc)
-			n_btn.add_theme_color_override("font_outline_color", Color(0.02, 0.03, 0.06, 0.95))
-			n_btn.add_theme_constant_override("outline_size", 2)
-
-		var dir_hint: int = 1 if i >= sel_idx else -1
-		n_btn.pressed.connect(func(): _select_world_by_id(wid, dir_hint))
-		grid.add_child(n_btn)
-
-	# Badge di Stato Chiaro per il Settore attualmente visualizzato (COMPLETATO / IN CORSO / BLOCCATO)
-	var sel_num: int = sel_idx + 1
-	var sel_locked: bool = (sel_num > Global.max_unlocked_world)
-	var sel_best: int = Global.get_world_best_room(selected_world.id) if Global.has_method("get_world_best_room") else 0
-	var sel_tot: int = maxi(1, selected_world.total_rooms)
-	var sel_cleared: bool = (sel_best >= sel_tot)
-
-	var status_pill := PanelContainer.new()
-	status_pill.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	var sp_sb := StyleBoxFlat.new()
-	sp_sb.corner_radius_top_left = 8; sp_sb.corner_radius_top_right = 8
-	sp_sb.corner_radius_bottom_left = 8; sp_sb.corner_radius_bottom_right = 8
-	sp_sb.content_margin_left = 12; sp_sb.content_margin_right = 12
-	sp_sb.content_margin_top = 5; sp_sb.content_margin_bottom = 5
-	sp_sb.border_width_left = 1; sp_sb.border_width_top = 1; sp_sb.border_width_right = 1; sp_sb.border_width_bottom = 2
-
-	var status_lbl := Label.new()
-	status_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	status_lbl.add_theme_font_size_override("font_size", 14)
-
-	if sel_locked:
-		sp_sb.bg_color = Color(0.22, 0.05, 0.10, 0.90)
-		sp_sb.border_color = CyberTheme.COL_MAGENTA
-		status_lbl.text = "🔒 BLOCCATO  •  COMPLETA PRIMA IL SETTORE %02d" % maxi(1, sel_num - 1)
-		CyberTheme.style_label(status_lbl, Color(1.0, 0.55, 0.65, 1.0), 2)
-	elif sel_cleared:
-		sp_sb.bg_color = Color(0.03, 0.24, 0.16, 0.94)
-		sp_sb.border_color = CyberTheme.COL_GREEN
-		status_lbl.text = "✓ SETTORE COMPLETATO AL 100%%  •  %d / %d ZONE LIBERATE" % [sel_tot, sel_tot]
-		CyberTheme.style_label(status_lbl, Color(0.55, 1.0, 0.78, 1.0), 2)
-	else:
-		sp_sb.bg_color = Color(0.05, 0.14, 0.26, 0.92)
-		sp_sb.border_color = CyberTheme.COL_CYAN
-		status_lbl.text = "▶ SETTORE ATTIVO  •  RECORD ATTUALE: ZONA %d / %d" % [sel_best, sel_tot]
-		CyberTheme.style_label(status_lbl, Color(0.70, 0.95, 1.0, 1.0), 2)
-
-	status_pill.add_theme_stylebox_override("panel", sp_sb)
-	status_pill.add_child(status_lbl)
-	strip_box.add_child(status_pill)
+	# Pulsante stile Archero per aprire il selettore visivo 3D dei 12 Capitoli!
+	var btn_map := Button.new()
+	btn_map.name = "BtnOpenChapterSelector"
+	btn_map.custom_minimum_size = Vector2(270, 46)
+	btn_map.mouse_filter = Control.MOUSE_FILTER_PASS
+	btn_map.action_mode = BaseButton.ACTION_MODE_BUTTON_RELEASE
+	btn_map.focus_mode = Control.FOCUS_NONE
+	btn_map.add_theme_font_size_override("font_size", 15)
+	btn_map.text = ("★ SCEGLI CAPITOLO ▾" if any_claimable else "🗺️ SCEGLI CAPITOLO ▾")
+	CyberTheme.style_button(btn_map, CyberTheme.COL_YELLOW if any_claimable else CyberTheme.COL_CYAN, false)
+	btn_map.pressed.connect(func():
+		SoundFX.play_click()
+		_open_world_selector_modal()
+	)
+	strip_box.add_child(btn_map)
 
 	wc_vbox.add_child(strip_box)
 	wc_vbox.move_child(strip_box, 0)
+
+func _open_world_selector_modal() -> void:
+	if get_node_or_null("WorldSelectorModalLayer") != null:
+		return
+
+	var layer := CanvasLayer.new()
+	layer.name = "WorldSelectorModalLayer"
+	layer.layer = 60
+
+	var root_ctrl := Control.new()
+	root_ctrl.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	layer.add_child(root_ctrl)
+
+	var dim := ColorRect.new()
+	dim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	dim.color = Color(0.015, 0.02, 0.05, 0.86)
+	root_ctrl.add_child(dim)
+
+	var modal := PanelContainer.new()
+	modal.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
+	modal.offset_left = -336.0
+	modal.offset_right = 336.0
+	modal.offset_top = -530.0
+	modal.offset_bottom = 530.0
+	modal.add_theme_stylebox_override("panel", CyberTheme.make_3d_panel_box(18, 16))
+	root_ctrl.add_child(modal)
+
+	var mv := VBoxContainer.new()
+	mv.add_theme_constant_override("separation", 12)
+	modal.add_child(mv)
+
+	# Header modale con conteggio completati + bottone chiudi
+	var hdr := HBoxContainer.new()
+	hdr.add_theme_constant_override("separation", 10)
+	mv.add_child(hdr)
+
+	var tot_w: int = WorldDB.world_order.size()
+	var clr_w: int = 0
+	for wid_k in WorldDB.world_order:
+		var wo_k: WorldData = WorldDB.worlds.get(wid_k, null) as WorldData
+		var br_k: int = Global.get_world_best_room(wid_k) if Global.has_method("get_world_best_room") else 0
+		if wo_k != null and br_k >= wo_k.total_rooms:
+			clr_w += 1
+
+	var title_vb := VBoxContainer.new()
+	title_vb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	title_vb.add_theme_constant_override("separation", 2)
+	var lbl_t := Label.new()
+	lbl_t.text = "SELEZIONA CAPITOLO"
+	lbl_t.add_theme_font_size_override("font_size", 22)
+	CyberTheme.style_label(lbl_t, Color.WHITE, 3)
+	title_vb.add_child(lbl_t)
+
+	var lbl_sub := Label.new()
+	lbl_sub.text = "✓ %d / %d CAPITOLI COMPLETATI  •  TOCCA UN MONDO 3D" % [clr_w, tot_w]
+	lbl_sub.add_theme_font_size_override("font_size", 13)
+	CyberTheme.style_label(lbl_sub, CyberTheme.COL_CYAN, 2)
+	title_vb.add_child(lbl_sub)
+	hdr.add_child(title_vb)
+
+	var btn_close := Button.new()
+	btn_close.text = "✕"
+	btn_close.custom_minimum_size = Vector2(54, 54)
+	btn_close.add_theme_font_size_override("font_size", 22)
+	CyberTheme.style_button(btn_close, CyberTheme.COL_MAGENTA, false)
+	btn_close.pressed.connect(func():
+		SoundFX.play_click()
+		layer.queue_free()
+	)
+	hdr.add_child(btn_close)
+
+	var scroll := ScrollContainer.new()
+	scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	scroll.scroll_deadzone = 12
+	mv.add_child(scroll)
+
+	var list_vb := VBoxContainer.new()
+	list_vb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	list_vb.add_theme_constant_override("separation", 14)
+	scroll.add_child(list_vb)
+
+	var cur_sel_idx: int = WorldDB.world_order.find(WorldDB.selected_world_id)
+	var f_bold: Font = CyberTheme.get_cyber_font(true)
+
+	for i in range(WorldDB.world_order.size()):
+		var wid: String = WorldDB.world_order[i]
+		var w_obj: WorldData = WorldDB.worlds.get(wid, null) as WorldData
+		if not w_obj:
+			continue
+		var w_num: int = i + 1
+		var is_sel: bool = (wid == WorldDB.selected_world_id)
+		var is_unl: bool = (w_num <= Global.max_unlocked_world)
+		var best_r: int = Global.get_world_best_room(wid) if Global.has_method("get_world_best_room") else 0
+		var tot_r: int = maxi(1, w_obj.total_rooms)
+		var is_cleared: bool = (is_unl and best_r >= tot_r)
+		var has_claim: bool = (WorldDB.count_claimable_milestones(wid) > 0) if WorldDB.has_method("count_claimable_milestones") else false
+		var w_acc: Color = CyberTheme.COL_MAGENTA if not is_unl else (CyberTheme.COL_GREEN if is_cleared else w_obj.accent_color)
+
+		# Card 3D Visuale grande stile Archero (168px di altezza con diorama 3D completo!)
+		var card_btn := Button.new()
+		card_btn.custom_minimum_size = Vector2(0, 168)
+		card_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		card_btn.clip_contents = true
+		card_btn.mouse_filter = Control.MOUSE_FILTER_PASS
+		card_btn.action_mode = BaseButton.ACTION_MODE_BUTTON_RELEASE
+		card_btn.focus_mode = Control.FOCUS_NONE
+		card_btn.flat = true
+		card_btn.text = ""
+
+		var wid_cap := wid
+		var w_obj_cap := w_obj
+		var w_num_cap := w_num
+		var is_sel_cap := is_sel
+		var is_unl_cap := is_unl
+		var best_r_cap := best_r
+		var tot_r_cap := tot_r
+		var is_clr_cap := is_cleared
+		var has_clm_cap := has_claim
+		var acc_cap := w_acc
+
+		card_btn.draw.connect(func():
+			var sz := card_btn.size
+			var r_full := Rect2(Vector2.ZERO, sz)
+			var b_tex := CyberTheme.get_model_texture("res://assets/cyber_models/banner_" + wid_cap + ".png")
+			if b_tex:
+				var tw: float = float(b_tex.get_width())
+				var th: float = float(b_tex.get_height())
+				var sc: float = maxf(sz.x / maxf(1.0, tw), sz.y / maxf(1.0, th))
+				var sw: float = sz.x / sc
+				var sh: float = sz.y / sc
+				var src := Rect2(Vector2((tw - sw) * 0.5, (th - sh) * 0.5), Vector2(sw, sh))
+				var tint := Color(0.28, 0.28, 0.36, 1.0) if not is_unl_cap else Color(0.95, 0.97, 1.0, 1.0)
+				card_btn.draw_texture_rect_region(b_tex, r_full, src, tint)
+			else:
+				card_btn.draw_rect(r_full, Color(0.05, 0.08, 0.14, 1.0), true)
+
+			# Gradiente scuro laterale + inferiore per leggibilità cristallina
+			card_btn.draw_polygon(
+				PackedVector2Array([Vector2(0, 0), Vector2(sz.x, 0), Vector2(sz.x, sz.y), Vector2(0, sz.y)]),
+				PackedColorArray([Color(0.02, 0.03, 0.07, 0.72), Color(0.02, 0.03, 0.07, 0.18), Color(0.02, 0.03, 0.07, 0.88), Color(0.02, 0.03, 0.07, 0.92)])
+			)
+
+			# Bordo luminoso (bianco+glow se selezionato, verde se completato, accento del bioma se attivo)
+			var brd_c := Color.WHITE if is_sel_cap else acc_cap
+			var brd_w := 3.4 if is_sel_cap else 2.0
+			card_btn.draw_rect(r_full.grow(-1.0), brd_c, false, brd_w)
+
+			if f_bold:
+				# Titolo capitolo grande
+				var ch_hdr := "CAPITOLO %02d  •  %s" % [w_num_cap, w_obj_cap.display_name.to_upper()]
+				card_btn.draw_string(f_bold, Vector2(18, 36), ch_hdr, HORIZONTAL_ALIGNMENT_LEFT, sz.x - 190.0, 18, Color.WHITE if is_unl_cap else Color(0.65, 0.70, 0.80, 0.85))
+
+				# Sottotitolo Boss + Bottino
+				var ch_sub := ("🔒 Completa il Capitolo %02d per sbloccare" % maxi(1, w_num_cap - 1)) if not is_unl_cap else ("Boss: %s   •   %d Zone   •   Bottino x%.1f" % [w_obj_cap.boss_name, tot_r_cap, w_obj_cap.reward_multiplier])
+				card_btn.draw_string(f_bold, Vector2(18, 62), ch_sub, HORIZONTAL_ALIGNMENT_LEFT, sz.x - 36.0, 13, Color(0.95, 0.55, 0.65, 0.95) if not is_unl_cap else Color(0.78, 0.90, 1.0, 0.92))
+
+				# Badge di stato in alto a destra
+				var b_txt := "🔒 BLOCCATO" if not is_unl_cap else ("★ PREMI PRONTI" if has_clm_cap else ("✓ COMPLETATO" if is_clr_cap else ("▶ IN CORSO")))
+				var b_bg := Color(0.28, 0.05, 0.12, 0.94) if not is_unl_cap else (Color(0.32, 0.24, 0.03, 0.96) if has_clm_cap else (Color(0.03, 0.28, 0.18, 0.96) if is_clr_cap else Color(0.04, 0.16, 0.28, 0.94)))
+				var b_fg := Color(1.0, 0.55, 0.65, 1.0) if not is_unl_cap else (CyberTheme.COL_YELLOW if has_clm_cap else (Color(0.50, 1.0, 0.78, 1.0) if is_clr_cap else Color(0.65, 0.96, 1.0, 1.0)))
+				var bw := 154.0
+				var br := Rect2(Vector2(sz.x - bw - 14.0, 14.0), Vector2(bw, 30.0))
+				card_btn.draw_rect(br, b_bg, true)
+				card_btn.draw_rect(br, acc_cap, false, 1.5)
+				card_btn.draw_string(f_bold, Vector2(br.position.x + 4.0, br.position.y + 21.0), b_txt, HORIZONTAL_ALIGNMENT_CENTER, bw - 8.0, 13, b_fg)
+
+				# Barra di avanzamento in basso dentro la card
+				var bar_r := Rect2(Vector2(18.0, sz.y - 34.0), Vector2(sz.x - 36.0, 12.0))
+				card_btn.draw_rect(bar_r, Color(0.04, 0.06, 0.12, 0.88), true)
+				var fill_ratio: float = clampf(float(best_r_cap) / float(tot_r_cap), 0.0, 1.0) if is_unl_cap else 0.0
+				if fill_ratio > 0.0:
+					card_btn.draw_rect(Rect2(bar_r.position, Vector2(bar_r.size.x * fill_ratio, bar_r.size.y)), acc_cap, true)
+				card_btn.draw_rect(bar_r, Color(1.0, 1.0, 1.0, 0.25), false, 1.0)
+
+				var prog_txt := ("SELEZIONATO" if is_sel_cap else "TOCCA PER SELEZIONARE") + "   •   ZONA %d / %d" % [mini(best_r_cap, tot_r_cap), tot_r_cap]
+				card_btn.draw_string(f_bold, Vector2(18.0, sz.y - 44.0), prog_txt, HORIZONTAL_ALIGNMENT_LEFT, sz.x - 36.0, 12, Color.WHITE if is_sel_cap else Color(0.80, 0.88, 0.96, 0.86))
+		)
+
+		var dir_hint: int = 1 if i >= cur_sel_idx else -1
+		card_btn.pressed.connect(func():
+			_select_world_by_id(wid_cap, dir_hint)
+			layer.queue_free()
+		)
+		list_vb.add_child(card_btn)
+
+	add_child(layer)
+	modal.scale = Vector2(0.92, 0.92)
+	modal.modulate.a = 0.0
+	var tw := create_tween().set_parallel(true)
+	tw.tween_property(modal, "scale", Vector2.ONE, 0.18).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	tw.tween_property(modal, "modulate:a", 1.0, 0.16)
 
 func _rebuild_world_milestone_bar(world: WorldData, is_locked: bool) -> void:
 	var world_card: PanelContainer = find_child("WorldCard", true, false) as PanelContainer

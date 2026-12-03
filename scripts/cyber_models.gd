@@ -134,13 +134,22 @@ static func _draw_arachnid_unit(
 		return
 	var w: float = height * _aspect(tex, 1.0)
 	var sx: float = -1.0 if flip_h else 1.0
-	# Passo solido e naturale (zero deformazione "gelatina" shear!)
-	var scuttle_bob: float = -absf(sin(anim_t * speed_freq * 0.55)) * (height * 0.032)
-	var squash_y: float = 1.0 + cos(anim_t * speed_freq * 1.1) * 0.018
-	var squash_x: float = 1.0 - cos(anim_t * speed_freq * 1.1) * 0.014
-	var rot: float = lunge_pitch * sx + sin(anim_t * speed_freq * 0.55) * 0.024
+	# Passo dinamico energico (rimbalzo alternato + squash all'atterraggio + inclinazione in avanti)
+	var step_phase: float = anim_t * speed_freq * 0.65
+	var hop_wave: float = absf(sin(step_phase))
+	var scuttle_bob: float = -hop_wave * (height * 0.085)
+	var stride_x: float = cos(step_phase) * (height * 0.035)
+	var squash_y: float = 0.94 + hop_wave * 0.11
+	var squash_x: float = 1.05 - hop_wave * 0.08
+	var rot: float = lunge_pitch * sx + sin(step_phase) * 0.085
 
-	var xform := Transform2D(rot, Vector2(sx * squash_x, squash_y), 0.0, feet + Vector2(0.0, scuttle_bob))
+	# Piccole scintille/polvere al contatto del passo a terra
+	if hop_wave < 0.28:
+		var puff_a: float = (0.28 - hop_wave) * 1.4
+		c.draw_circle(feet + Vector2(-sx * 8.0, -2.0), 4.2, Color(0.85, 0.92, 1.0, 0.25 * puff_a))
+		c.draw_circle(feet + Vector2(sx * 7.0, -1.0), 3.2, Color(0.85, 0.92, 1.0, 0.20 * puff_a))
+
+	var xform := Transform2D(rot, Vector2(sx * squash_x, squash_y), 0.0, feet + Vector2(stride_x, scuttle_bob))
 	c.draw_set_transform_matrix(xform)
 	c.draw_texture_rect(tex, Rect2(Vector2(-w * 0.5, -height), Vector2(w, height)), false, modulate)
 	c.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
@@ -384,40 +393,46 @@ static func _draw_stylized_hero_weapon(
 	var face_sign: float = -1.0 if face_left else 1.0
 	var is_sprinting: bool = (move_ratio > 0.10 and not is_shooting and not parade_mode)
 
-	var eff_angle: float = aim_angle
-	var push_back: float = recoil_kick * 6.2 * k
+	# Calcola un angolo ergonomico naturale per la visualizzazione dell'arma (mai puntata dritta in verticale a 90°!)
+	var visual_aim: float = aim_angle
+	if not parade_mode and not is_sprinting:
+		var rel_a: float = wrapf(aim_angle - (PI if face_left else 0.0), -PI, PI)
+		rel_a = clampf(rel_a, -0.58, 0.58) # max ±33° rispetto all'orizzontale per impugnatura naturale!
+		visual_aim = (PI if face_left else 0.0) + rel_a
+
+	var eff_angle: float = visual_aim
+	var push_back: float = recoil_kick * 5.2 * k
 	if parade_mode:
 		face_sign = 1.0
-		eff_angle = (-0.42 if is_melee else -0.18) + sin(anim_t * 2.6) * 0.065
+		eff_angle = (-0.36 if is_melee else -0.14) + sin(anim_t * 2.6) * 0.055
 		push_back = 0.0
 	elif is_sprinting:
-		var run_sway: float = sin(anim_t * 10.4 * PI * 0.5) * 0.12 * face_sign
-		var base_a: float = (PI + 0.16) if face_left else -0.16
+		var run_sway: float = sin(anim_t * 8.2 * PI * 0.5) * 0.09 * face_sign
+		var base_a: float = (PI + 0.14) if face_left else -0.14
 		if is_melee:
-			base_a = (PI + 0.42) if face_left else -0.42
+			base_a = (PI + 0.34) if face_left else -0.34
 		eff_angle = base_a + run_sway
 	elif is_melee:
 		if is_shooting:
 			var slash_wave: float = sin(anim_t * 16.0)
-			eff_angle = aim_angle + slash_wave * 1.15 * face_sign
-			push_back = -absf(slash_wave) * 5.0 * k
+			eff_angle = visual_aim + slash_wave * 1.05 * face_sign
+			push_back = -absf(slash_wave) * 4.5 * k
 		else:
-			eff_angle = aim_angle - 0.48 * face_sign + sin(anim_t * 3.4) * 0.06
+			eff_angle = visual_aim - 0.38 * face_sign + sin(anim_t * 3.4) * 0.05
 	else:
-		eff_angle = aim_angle - recoil_kick * 0.12 * face_sign + sin(anim_t * 3.8) * 0.030 * (1.0 - move_ratio)
+		eff_angle = visual_aim - recoil_kick * 0.10 * face_sign + sin(anim_t * 3.4) * 0.025 * (1.0 - move_ratio)
 
-	var flip_wep_y: bool = (not parade_mode) and (cos(eff_angle) < -0.05)
+	var flip_wep_y: bool = (not parade_mode) and face_left
 	var w_dir := Vector2.from_angle(eff_angle)
-	var vert_factor: float = 0.0 if parade_mode else absf(sin(eff_angle))
 
-	# Quando mira in alto/basso sposta lateralmente il braccio armato così l'arma è SEMPRE 100% visibile di fianco al visore!
+	# Ancoraggio naturale al fianco/mani dell'operativo (niente spostamenti bruschi sul viso!)
 	var hand_anchor := Vector2(
-		feet.x + face_sign * (8.5 + vert_factor * 11.5) * k,
-		feet.y - sprite_sz * 0.37 + bob - maxf(0.0, -sin(eff_angle)) * (0.0 if parade_mode else 4.5 * k)
+		feet.x + face_sign * 9.5 * k,
+		feet.y - sprite_sz * 0.34 + bob
 	)
 	if parade_mode:
-		hand_anchor = Vector2(feet.x + 5.5 * k, feet.y - sprite_sz * 0.35 + bob)
-	var grip_pos: Vector2 = hand_anchor + w_dir * ((3.5 if parade_mode else 7.5) * k - push_back)
+		hand_anchor = Vector2(feet.x + 6.0 * k, feet.y - sprite_sz * 0.34 + bob)
+	var grip_pos: Vector2 = hand_anchor + w_dir * ((3.0 if parade_mode else 5.5) * k - push_back)
 
 	var spec := _get_weapon_visual_spec(weapon_id, k)
 	var draw_len: float = float(spec["len"])
@@ -480,24 +495,26 @@ static func draw_melee_enemy(c: CanvasItem, world_id: String, anim_t: float, acc
 # ==============================================================================
 static func draw_ranged_enemy(c: CanvasItem, anim_t: float, _accent: Color, aim_angle: float, is_charging: bool, world_id: String = "world_1", is_elite: bool = false) -> void:
 	var face_left := _resolve_facing_left(c, cos(aim_angle), 0.24)
-	var hover := sin(anim_t * 4.6) * 4.5
-	var wing_buzz := sin(anim_t * 24.0) * 0.035
-	var bank_rot := cos(aim_angle) * 0.10 + sin(anim_t * 3.2) * 0.05 + wing_buzz
+	var hover := sin(anim_t * 5.2) * 6.5
+	var drift_x := cos(anim_t * 2.6) * 4.5
+	var wing_buzz := sin(anim_t * 26.0) * 0.04
+	var bank_rot := cos(aim_angle) * 0.14 + sin(anim_t * 3.2) * 0.07 + wing_buzz
 	var prof := _get_world_profile(world_id)
 	var glow: Color = prof.get("glow", _accent)
 	var armor_mod: Color = prof.get("armor", Color.WHITE)
 
-	draw_ground_shadow(c, Vector2(0, 16), 16.5 - hover * 0.45, 0.46)
-	draw_ground_ring(c, Vector2(0, 16), 22.0, glow, -anim_t * 0.85, 2.0)
+	draw_ground_shadow(c, Vector2(drift_x * 0.6, 16), 17.5 - hover * 0.45, 0.48)
+	draw_ground_ring(c, Vector2(drift_x * 0.6, 16), 22.0, glow, -anim_t * 1.1, 2.0)
 	if is_elite:
-		_draw_elite_crown(c, Vector2(0, 16), -42.0 + hover, 23.0, anim_t)
+		_draw_elite_crown(c, Vector2(drift_x * 0.6, 16), -44.0 + hover, 23.0, anim_t)
 
-	var body_c := Vector2(0, -16.0 + hover)
+	var body_c := Vector2(drift_x, -17.0 + hover)
+	var hdr_glow := CyberTheme.hdr(glow, 1.65)
 	for s: float in [-1.0, 1.0]:
-		var jet_p := body_c + Vector2(s * 9.0, 11.0)
-		var flame_len: float = 6.0 + absf(sin(anim_t * 28.0 + s)) * 4.2
-		c.draw_line(jet_p, jet_p + Vector2(-cos(aim_angle) * 2.2, flame_len), Color(glow.r, glow.g, glow.b, 0.72), 3.4)
-		c.draw_circle(jet_p, 2.0, Color.WHITE)
+		var jet_p := body_c + Vector2(s * 10.0, 11.0)
+		var flame_len: float = 8.0 + absf(sin(anim_t * 30.0 + s)) * 6.0
+		c.draw_line(jet_p, jet_p + Vector2(-cos(aim_angle) * 2.6, flame_len), Color(hdr_glow.r, hdr_glow.g, hdr_glow.b, 0.80), 4.0)
+		c.draw_circle(jet_p, 2.4, Color(2.0, 2.0, 2.2, 1.0))
 
 	var tex := CyberTheme.get_model_texture("res://assets/cyber_models/unit_ranged_v2.png")
 	if tex:
