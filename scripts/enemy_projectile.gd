@@ -17,13 +17,14 @@ func _draw() -> void:
 	var ground_offset := Vector2(0, 18).rotated(-rotation)
 	draw_circle(ground_offset, 6.5, Color(0, 0, 0, 0.36))
 
-	# Sfera al plasma 3D nemica con scia energetica e nucleo speculare
+	# Sfera bullet-hell ad altissima leggibilità (contorno scuro netto + alone HDR cremisi + nucleo bianco!)
 	var back_dir := (-direction.normalized()).rotated(-rotation) if direction.length() > 0.01 else Vector2.LEFT
-	draw_line(back_dir * 20.0, Vector2.ZERO, Color(1.0, 0.18, 0.25, 0.45), 8.0)
-	draw_circle(Vector2.ZERO, 13.0, Color(1.0, 0.12, 0.25, 0.34))
-	draw_circle(Vector2.ZERO, 8.0, Color(0.95, 0.20, 0.12, 0.96))
-	draw_arc(Vector2.ZERO, 8.0, 0.0, TAU, 16, Color(1.0, 0.65, 0.2, 0.95), 1.8)
-	draw_circle(Vector2(-1.5, -1.5).rotated(-rotation), 3.8, Color(1.0, 0.95, 0.72, 1.0))
+	draw_line(back_dir * 22.0, Vector2.ZERO, Color(1.85, 0.16, 0.36, 0.46), 8.5)
+	draw_circle(Vector2.ZERO, 14.5, Color(1.75, 0.12, 0.32, 0.32))
+	draw_circle(Vector2.ZERO, 10.2, Color(0.06, 0.02, 0.08, 0.95))
+	draw_circle(Vector2.ZERO, 8.2, Color(1.95, 0.18, 0.35, 0.98))
+	draw_arc(Vector2.ZERO, 8.4, 0.0, TAU, 18, Color(2.1, 0.72, 0.30, 0.96), 1.8)
+	draw_circle(Vector2.ZERO, 4.4, Color(2.2, 2.15, 2.0, 1.0))
 
 func _physics_process(delta: float) -> void:
 	position += direction * speed * delta

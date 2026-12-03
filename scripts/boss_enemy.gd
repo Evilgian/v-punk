@@ -246,14 +246,55 @@ func _execute_world_boss_pattern() -> void:
 				_spawn_boss_proj(base_dir.rotated(deg_to_rad(deg)), 1.32)
 			spiral_step += 0.36
 		"world_8":
-			# OMEGA PROTOCOL A.R.G.O.N.: Doppia Elica Quantistica + Ventaglio della Singolarità
-			var spokes: int = 14 if in_phase_2 else 10
-			for i in range(spokes):
-				var a: float = spiral_step + float(i) * (TAU / float(spokes))
+			# KURO-SHINOBI KABUKI: Doppia Elica Shuriken + Ventaglio Fulmineo
+			var spokes8: int = 12 if in_phase_2 else 10
+			for i in range(spokes8):
+				var a: float = spiral_step + float(i) * (TAU / float(spokes8))
 				_spawn_boss_proj(Vector2.RIGHT.rotated(a), 1.15)
-			for deg in [-20.0, -10.0, 0.0, 10.0, 20.0]:
-				_spawn_boss_proj(base_dir.rotated(deg_to_rad(deg)), 1.35)
-			spiral_step += 0.44
+			for deg in [-18.0, -9.0, 0.0, 9.0, 18.0]:
+				_spawn_boss_proj(base_dir.rotated(deg_to_rad(deg)), 1.32)
+			spiral_step += 0.42
+		"world_9":
+			# ARES DREADNOUGHT MILITECH: Artiglieria a Fuoco Incrociato + Raffica Soppressione
+			if burst_counter % 2 == 1:
+				for deg in [-30.0, -20.0, -10.0, 0.0, 10.0, 20.0, 30.0]:
+					_spawn_boss_proj(base_dir.rotated(deg_to_rad(deg)), 1.24)
+			else:
+				var arms9: int = 6 if in_phase_2 else 4
+				for i in range(arms9):
+					var a: float = spiral_step + float(i) * (TAU / float(arms9))
+					_spawn_boss_proj(Vector2.RIGHT.rotated(a), 1.18)
+					_spawn_boss_proj(Vector2.RIGHT.rotated(a + 0.12), 0.96)
+				spiral_step += 0.48
+		"world_10":
+			# LEVIATHAN CRYO ABISSALE: Marea Spirale a Doppia Velocità + Tridente Mirato
+			var waves10: int = 14 if in_phase_2 else 10
+			for i in range(waves10):
+				var a: float = spiral_step + float(i) * (TAU / float(waves10))
+				_spawn_boss_proj(Vector2.RIGHT.rotated(a), 1.22 if i % 2 == 0 else 0.84)
+			for deg in [-12.0, 0.0, 12.0]:
+				_spawn_boss_proj(base_dir.rotated(deg_to_rad(deg)), 1.34)
+			spiral_step += 0.34
+		"world_11":
+			# CELESTIAL VALKYRIE LUNARE: Stella a 8 Punte + Doppio Raggio Cecchino
+			var pts11: int = 8
+			for i in range(pts11):
+				var a: float = spiral_step + float(i) * (TAU / float(pts11))
+				_spawn_boss_proj(Vector2.RIGHT.rotated(a), 1.20)
+				if in_phase_2:
+					_spawn_boss_proj(Vector2.RIGHT.rotated(a + PI / float(pts11)), 0.90)
+			for deg in [-6.0, 6.0]:
+				_spawn_boss_proj(base_dir.rotated(deg_to_rad(deg)), 1.42)
+			spiral_step += 0.38
+		"world_12":
+			# OMEGA PROTOCOL A.R.G.O.N.: Doppia Elica Quantistica + Supernova a 7 Vie
+			var spokes12: int = 16 if in_phase_2 else 12
+			for i in range(spokes12):
+				var a: float = spiral_step + float(i) * (TAU / float(spokes12))
+				_spawn_boss_proj(Vector2.RIGHT.rotated(a), 1.18 if i % 2 == 0 else 0.94)
+			for deg in [-24.0, -16.0, -8.0, 0.0, 8.0, 16.0, 24.0]:
+				_spawn_boss_proj(base_dir.rotated(deg_to_rad(deg)), 1.38)
+			spiral_step += 0.46
 		_:
 			if in_phase_2:
 				for i in range(12):

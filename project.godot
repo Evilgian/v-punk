@@ -16,7 +16,7 @@ compatibility/default_parent_skeleton_in_mesh_instance_3d=true
 
 config/name="V-Punk: Rogue Protocol"
 run/main_scene="res://scenes/MainMenu.tscn"
-config/features=PackedStringArray("4.3", "Forward Plus")
+config/features=PackedStringArray("4.3", "Mobile")
 boot_splash/bg_color=Color(0.039, 0.047, 0.102, 1)
 boot_splash/image="res://assets/boot_splash_1080x1920.png"
 boot_splash/fullsize=true
@@ -56,5 +56,8 @@ pointing/emulate_touch_from_mouse=true
 
 [rendering]
 
+renderer/rendering_method="mobile"
+renderer/rendering_method.mobile="mobile"
 textures/canvas_textures/default_texture_filter=1
 textures/vram_compression/import_etc2_astc=true
+2d/hdr_2d=true

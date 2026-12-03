@@ -79,9 +79,9 @@ func _physics_process(delta: float) -> void:
 func _draw() -> void:
 	if is_melee_slash:
 		var alpha := clampf(1.0 - (lifetime / 0.24), 0.12, 1.0)
-		draw_arc(Vector2(-3, 0), 20.0, -PI * 0.46, PI * 0.46, 24, Color(0.0, 0.94, 1.0, 0.45 * alpha), 9.0)
-		draw_arc(Vector2(-1, 0), 20.0, -PI * 0.42, PI * 0.42, 22, Color(0.25, 0.98, 1.0, 0.90 * alpha), 4.8)
-		draw_arc(Vector2(0, 0), 20.0, -PI * 0.35, PI * 0.35, 18, Color(1.0, 1.0, 1.0, 0.96 * alpha), 2.2)
+		draw_arc(Vector2(-3, 0), 20.0, -PI * 0.46, PI * 0.46, 24, Color(0.0, 1.65, 2.0, 0.48 * alpha), 10.0)
+		draw_arc(Vector2(-1, 0), 20.0, -PI * 0.42, PI * 0.42, 22, Color(0.35, 1.85, 2.2, 0.92 * alpha), 5.0)
+		draw_arc(Vector2(0, 0), 20.0, -PI * 0.35, PI * 0.35, 18, Color(2.0, 2.0, 2.2, 0.98 * alpha), 2.4)
 		return
 
 	var shadow_off := Vector2(0, 18).rotated(-rotation)
@@ -89,25 +89,26 @@ func _draw() -> void:
 
 	if weapon_type == "scythe":
 		var spin := lifetime * 18.0
-		draw_circle(Vector2.ZERO, 16.0, Color(0.88, 0.16, 1.0, 0.30))
-		draw_arc(Vector2.ZERO, 12.5, spin, spin + PI * 1.4, 24, Color(0.96, 0.28, 1.0, 0.98), 4.6)
-		draw_arc(Vector2.ZERO, 12.5, spin + PI, spin + PI * 2.4, 24, Color(0.0, 0.95, 1.0, 0.92), 3.6)
-		draw_circle(Vector2.ZERO, 4.5, Color.WHITE)
+		draw_circle(Vector2.ZERO, 16.5, Color(1.45, 0.25, 1.9, 0.30))
+		draw_arc(Vector2.ZERO, 12.5, spin, spin + PI * 1.4, 24, Color(1.85, 0.45, 2.2, 0.98), 4.8)
+		draw_arc(Vector2.ZERO, 12.5, spin + PI, spin + PI * 2.4, 24, Color(0.0, 1.85, 2.2, 0.94), 3.8)
+		draw_circle(Vector2.ZERO, 4.8, Color(2.0, 2.0, 2.2, 1.0))
 	elif weapon_type == "plasma_cannon":
-		draw_line(Vector2(-26, 0), Vector2(0, 0), Color(0.0, 0.86, 1.0, 0.48), 11.0)
-		draw_circle(Vector2.ZERO, 16.5, Color(0.0, 0.88, 1.0, 0.36))
-		draw_circle(Vector2.ZERO, 10.5, Color(0.25, 0.96, 1.0, 0.96))
-		draw_circle(Vector2.ZERO, 5.5, Color.WHITE)
+		draw_line(Vector2(-28, 0), Vector2(0, 0), Color(0.0, 1.55, 2.0, 0.50), 11.5)
+		draw_circle(Vector2.ZERO, 17.0, Color(0.0, 1.65, 2.1, 0.36))
+		draw_circle(Vector2.ZERO, 10.5, Color(0.35, 1.85, 2.2, 0.98))
+		draw_circle(Vector2.ZERO, 5.8, Color(2.2, 2.2, 2.4, 1.0))
 	elif is_homing:
-		draw_line(Vector2(-22, 0), Vector2(4, 0), Color(0.85, 0.25, 1.0, 0.40), 8.0)
-		draw_circle(Vector2.ZERO, 11.0, Color(0.85, 0.25, 1.0, 0.36))
-		draw_line(Vector2(-14, 0), Vector2(7, 0), Color(0.95, 0.42, 1.0, 0.98), 5.0)
-		draw_circle(Vector2(5, 0), 4.2, Color.WHITE)
+		draw_line(Vector2(-22, 0), Vector2(4, 0), Color(1.5, 0.4, 2.0, 0.44), 8.0)
+		draw_circle(Vector2.ZERO, 11.5, Color(1.5, 0.4, 2.0, 0.36))
+		draw_line(Vector2(-14, 0), Vector2(7, 0), Color(1.85, 0.65, 2.2, 0.98), 5.2)
+		draw_circle(Vector2(5, 0), 4.4, Color(2.1, 2.0, 2.3, 1.0))
 	else:
-		draw_line(Vector2(-24, 0), Vector2(6, 0), Color(0.0, 0.94, 1.0, 0.22), 10.5)
-		draw_line(Vector2(-14, 0), Vector2(9, 0), Color(0.0, 0.96, 1.0, 0.96), 4.8)
-		draw_line(Vector2(-6, 0), Vector2(8, 0), Color(1.0, 1.0, 1.0, 1.0), 2.2)
-		draw_circle(Vector2(7, 0), 3.0, Color.WHITE)
+		var core_col := Color(2.1, 1.85, 0.35, 1.0) if is_crit else Color(0.0, 1.85, 2.2, 0.98)
+		draw_line(Vector2(-26, 0), Vector2(6, 0), Color(core_col.r, core_col.g, core_col.b, 0.28), 11.0)
+		draw_line(Vector2(-15, 0), Vector2(9, 0), core_col, 5.0)
+		draw_line(Vector2(-6, 0), Vector2(8, 0), Color(2.0, 2.0, 2.2, 1.0), 2.4)
+		draw_circle(Vector2(7, 0), 3.2, Color(2.2, 2.2, 2.4, 1.0))
 
 func _trigger_plasma_aoe(hit_pos: Vector2, direct_target: Node) -> void:
 	var vfx: Node = get_node_or_null("/root/VFXManager")

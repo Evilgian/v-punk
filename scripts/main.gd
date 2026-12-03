@@ -13,6 +13,8 @@ var arena_bg_key: String = "arena_bg_street"
 var arena_tint: Color = Color.WHITE
 var pulse_t: float = 0.0
 var ambient_motes: Array[Dictionary] = []
+var portal_light: PointLight2D = null
+var side_lights: Array[PointLight2D] = []
 
 func _ready() -> void:
 	if background:
@@ -37,6 +39,7 @@ func _ready() -> void:
 
 	_init_ambient_motes()
 	_setup_perimeter_walls()
+	_setup_arena_lighting()
 
 	if WorldDB.selected_world_id == "world_1":
 		var tut_script := load("res://scripts/tutorial_overlay.gd")
@@ -96,6 +99,11 @@ func _init_ambient_motes() -> void:
 
 func _process(delta: float) -> void:
 	pulse_t += delta
+	if is_instance_valid(portal_light):
+		portal_light.energy = 0.72 + 0.22 * sin(pulse_t * 3.8)
+	for i in range(side_lights.size()):
+		if is_instance_valid(side_lights[i]):
+			side_lights[i].energy = 0.42 + 0.14 * sin(pulse_t * 2.8 + float(i) * 1.1)
 	for m in ambient_motes:
 		var p: Vector2 = m["pos"] + m["vel"] * delta
 		if p.y < 90.0:
@@ -150,17 +158,18 @@ func _draw() -> void:
 		])
 	)
 
-	# Tubi al neon & proiettori stradali lungo i marciapiedi/muri laterali
+	# Tubi al neon & proiettori stradali lungo i marciapiedi/muri laterali (colori HDR per vero Bloom!)
+	var hdr_accent := CyberTheme.hdr(arena_accent, 1.85)
 	for wy in [240, 480, 720, 960, 1160]:
-		var side_glow: float = 0.45 + 0.20 * sin(pulse_t * 3.2 + float(wy) * 0.02)
-		draw_line(Vector2(38, wy - 26), Vector2(38, wy + 26), Color(arena_accent.r, arena_accent.g, arena_accent.b, side_glow), 3.0)
-		draw_line(Vector2(682, wy - 26), Vector2(682, wy + 26), Color(arena_accent.r, arena_accent.g, arena_accent.b, side_glow), 3.0)
+		var side_glow: float = 0.55 + 0.25 * sin(pulse_t * 3.2 + float(wy) * 0.02)
+		draw_line(Vector2(38, wy - 28), Vector2(38, wy + 28), Color(hdr_accent.r, hdr_accent.g, hdr_accent.b, side_glow), 3.4)
+		draw_line(Vector2(682, wy - 28), Vector2(682, wy + 28), Color(hdr_accent.r, hdr_accent.g, hdr_accent.b, side_glow), 3.4)
 
 	# Delimitazione perimetrale chirurgica (sottile linea laser di confine calpestabile + zoccolo Sud)
 	var deck_rect := Rect2(Vector2(42, 112), Vector2(636, 1134))
-	draw_rect(deck_rect, Color(arena_accent.r, arena_accent.g, arena_accent.b, 0.34), false, 1.6)
+	draw_rect(deck_rect, Color(hdr_accent.r, hdr_accent.g, hdr_accent.b, 0.36), false, 1.6)
 	draw_rect(Rect2(Vector2(0, 1246), Vector2(720, 28)), Color(0.04, 0.05, 0.09, 0.94), true)
-	draw_line(Vector2(24, 1246), Vector2(696, 1246), Color(arena_accent.r, arena_accent.g, arena_accent.b, 0.65), 2.0)
+	draw_line(Vector2(24, 1246), Vector2(696, 1246), Color(hdr_accent.r, hdr_accent.g, hdr_accent.b, 0.72), 2.2)
 
 	# 4. Pioggia Cyberpunk / Scintille Ambientali del Mondo
 	var is_rainy: bool = world_id in ["world_3", "world_8", "world_10", "world_11"]
@@ -184,6 +193,17 @@ func _draw() -> void:
 			draw_set_transform(ep, 0.0, Vector2(1.0, 0.48))
 			draw_circle(Vector2.ZERO, 54.0, Color(1.0, 0.16, 0.28, 0.22))
 			draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+
+	# Mirino olografico rotante sotto il bersaglio attualmente agganciato dall'Auto-Aim!
+	if is_instance_valid(player) and "current_target" in player and is_instance_valid(player.current_target):
+		var tgt := player.current_target as Node2D
+		var tp := tgt.global_position + Vector2(0, 14)
+		var ret_col := CyberTheme.hdr(Color(1.0, 0.18, 0.34, 0.92), 1.55)
+		draw_set_transform(tp, 0.0, Vector2(1.0, 0.44))
+		for k_i in range(4):
+			var a0 := pulse_t * 3.2 + float(k_i) * (PI * 0.5)
+			draw_arc(Vector2.ZERO, 34.0, a0, a0 + 0.52, 10, ret_col, 3.2)
+		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
 	for m in ambient_motes:
 		var mp: Vector2 = m["pos"]
@@ -215,3 +235,47 @@ func _setup_perimeter_walls() -> void:
 		wall.add_child(shape)
 
 		add_child.call_deferred(wall)
+
+func _setup_arena_lighting() -> void:
+	# Atmosfera cyberpunk leggermente attenuata per far risaltare le luci dinamiche e i neon HDR
+	var cm := CanvasModulate.new()
+	cm.name = "CyberAmbientModulate"
+	cm.color = Color(0.86, 0.89, 0.96, 1.0)
+	add_child(cm)
+
+	var light_tex := CyberTheme.get_radial_light_texture()
+	# Luce dinamica del Portale Nord
+	portal_light = PointLight2D.new()
+	portal_light.name = "PortalLight"
+	portal_light.position = Vector2(360, 128)
+	portal_light.texture = light_tex
+	portal_light.texture_scale = 3.2
+	portal_light.color = arena_accent
+	portal_light.energy = 0.85
+	portal_light.blend_mode = Light2D.BLEND_MODE_ADD
+	add_child(portal_light)
+
+	# Luci neon laterali lungo le pareti dell'arena
+	side_lights.clear()
+	for pos in [Vector2(42, 340), Vector2(678, 340), Vector2(42, 860), Vector2(678, 860)]:
+		var sl := PointLight2D.new()
+		sl.position = pos
+		sl.texture = light_tex
+		sl.texture_scale = 2.4
+		sl.color = arena_accent
+		sl.energy = 0.48
+		sl.blend_mode = Light2D.BLEND_MODE_ADD
+		add_child(sl)
+		side_lights.append(sl)
+
+	# Halo dinamico leggero attaccato al Player
+	if is_instance_valid(player) and player.get_node_or_null("HeroLight") == null:
+		var pl := PointLight2D.new()
+		pl.name = "HeroLight"
+		pl.position = Vector2(0, 6)
+		pl.texture = light_tex
+		pl.texture_scale = 2.2
+		pl.color = Global.get_player_accent_color()
+		pl.energy = 0.55
+		pl.blend_mode = Light2D.BLEND_MODE_ADD
+		player.add_child(pl)

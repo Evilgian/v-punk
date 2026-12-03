@@ -732,17 +732,13 @@ static func draw_obstacle(c: CanvasItem, accent_col: Color, world_id: String = "
 	var glow: Color = prof.get("glow", accent_col)
 	var armor_mod: Color = prof.get("armor", Color.WHITE)
 
-	# Sceglie prop urbani 3D HD coerenti col mondo in cui si combatte!
-	var prop_pool: Array[String] = ["prop_barricade", "prop_vending", "prop_cybercar"]
+	# Prop 3D stilizzati in prospettiva frontale ortogonale (100% coerenti con le nuove arene e hitbox!)
+	var prop_pool: Array[String] = ["prop_barricade", "prop_biopod"]
 	match world_id:
-		"world_1", "world_6", "world_10":
+		"world_1", "world_4", "world_6", "world_10":
 			prop_pool = ["prop_biopod", "prop_barricade", "prop_biopod"]
-		"world_2", "world_5", "world_9":
-			prop_pool = ["prop_barricade", "prop_cybercar", "prop_barricade"]
-		"world_4", "world_7", "world_12":
-			prop_pool = ["prop_biopod", "prop_barricade", "prop_vending"]
-		_: # Night City / Eliporto Arasaka / Vicolo Kabuki / Selene
-			prop_pool = ["prop_vending", "prop_cybercar", "prop_barricade"]
+		_:
+			prop_pool = ["prop_barricade", "prop_biopod", "prop_barricade"]
 
 	var chosen_prop: String = prop_pool[posmod(variant_idx, prop_pool.size())]
 	draw_ground_shadow(c, Vector2(0, 22), 36.0, 0.55)

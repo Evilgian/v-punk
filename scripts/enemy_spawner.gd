@@ -15,6 +15,7 @@ var room_cleared: bool = false
 var sanctuary_pending: bool = false
 var current_world: WorldData
 var total_room_enemies: int = 0
+var _last_hud_remaining: int = -1
 var spawn_grace_frames: int = 2
 
 func _spawn_into_arena(node: Node) -> void:
@@ -188,20 +189,24 @@ func start_room() -> void:
 	var is_tutorial_world: bool = (current_world.id == "world_1")
 	var chosen_obstacles: Array[Vector2] = []
 	if obstacle_scene:
-		var obstacle_positions: Array[Vector2] = [
-			Vector2(175, 360), Vector2(545, 360),
-			Vector2(155, 650), Vector2(565, 650),
-			Vector2(175, 900), Vector2(545, 900)
+		# 7 Template tattici di stanze per varietà in stile Archero!
+		var room_templates: Array = [
+			[Vector2(175, 420), Vector2(545, 420), Vector2(175, 840), Vector2(545, 840)], # 4 Bunker Simmetrici
+			[Vector2(360, 440), Vector2(180, 660), Vector2(540, 660), Vector2(360, 880)], # Rombo Centrale
+			[Vector2(215, 500), Vector2(505, 500), Vector2(215, 760), Vector2(505, 760)], # Corridoio Stretto
+			[Vector2(165, 380), Vector2(360, 580), Vector2(555, 780)],                     # Diagonale Tattica
+			[Vector2(555, 380), Vector2(360, 580), Vector2(165, 780)],                     # Diagonale Inversa
+			[Vector2(175, 560), Vector2(360, 400), Vector2(545, 560)],                     # Fortino Nord
+			[Vector2(200, 650), Vector2(520, 650)]                                         # Arena Aperta Duello
 		]
 		if is_tutorial_world and current_room == 1:
 			chosen_obstacles = [Vector2(175, 520), Vector2(545, 520)]
 		elif is_tutorial_world and current_room == 2:
 			chosen_obstacles = [Vector2(210, 480), Vector2(510, 480)]
 		else:
-			obstacle_positions.shuffle()
-			var count: int = randi_range(3, 4)
-			for i in range(count):
-				chosen_obstacles.append(obstacle_positions[i])
+			var tmpl: Array = room_templates[randi() % room_templates.size()]
+			for p in tmpl:
+				chosen_obstacles.append(p as Vector2)
 
 		for pos in chosen_obstacles:
 			var obstacle := obstacle_scene.instantiate() as Node2D
@@ -239,12 +244,9 @@ func start_room() -> void:
 	var max_elites: int = 1 if (current_room < 7 and w_idx_cur < 3) else (2 if current_room < 16 else 4)
 	var elites_spawned: int = 0
 
-	# Se il giocatore entra con ATK molto superiore alla baseline del settore (es. armi Leggendarie/Epiche già potenziate),
-	# i nemici assorbono parzialmente il surplus così i combattimenti richiedono sempre più colpi e movimento tattico!
-	var expected_sector_atk: float = 18.0 * pow(1.36, float(w_idx_cur - 1))
+	# Curva HP/Danno onesta per Settore: potenziare armi e talenti fa sentire il giocatore davvero più forte!
+	# (La protezione anti-oneshot resta riservata solo ai Boss)
 	var overgear_hp_mult: float = 1.0
-	if float(player_atk_cur) > expected_sector_atk * 1.25:
-		overgear_hp_mult = pow(float(player_atk_cur) / (expected_sector_atk * 1.25), 0.72)
 
 	for i in range(total_room_enemies):
 		var spawn_pos := _get_safe_spawn_pos(chosen_obstacles)
@@ -269,8 +271,7 @@ func start_room() -> void:
 				var e_spd_mult: float = room_spd_scale * (1.14 if make_elite else 1.0)
 				if "hp" in enemy:
 					var scaled_hp: int = int(round(float(enemy.hp) * current_world.enemy_hp_multiplier * e_hp_mult))
-					var min_mob_hits: int = (6 if make_elite else 3) if w_idx_cur >= 3 else (4 if make_elite else 2)
-					enemy.hp = maxi(scaled_hp, player_atk_cur * min_mob_hits)
+					enemy.hp = maxi(12, scaled_hp)
 				if "max_hp" in enemy and "hp" in enemy:
 					enemy.max_hp = enemy.hp
 				if "damage" in enemy:
@@ -307,13 +308,17 @@ func _process(_delta: float) -> void:
 		return
 
 	var remaining_enemies := get_tree().get_nodes_in_group("enemies").size()
-	_update_hud_counter()
+	if remaining_enemies != _last_hud_remaining:
+		_last_hud_remaining = remaining_enemies
+		_update_hud_counter()
 
 	if not sanctuary_pending and not room_cleared and remaining_enemies == 0:
 		room_cleared = true
 		_clear_all_projectiles()
 		_vacuum_room_xp()
 		spawn_door()
+		_last_hud_remaining = -1
+		_update_hud_counter()
 
 func complete_sanctuary() -> void:
 	if not sanctuary_pending:

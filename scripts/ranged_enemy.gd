@@ -104,6 +104,8 @@ func _on_shoot_timer_timeout() -> void:
 				angles = [-0.12, 0.12] if not is_elite else [-0.18, 0.0, 0.18]
 			"world_5", "world_6", "world_7", "world_8":
 				angles = [-0.16, 0.0, 0.16]
+			"world_9", "world_10", "world_11", "world_12":
+				angles = [-0.22, -0.07, 0.07, 0.22] if is_elite else [-0.18, 0.0, 0.18]
 			_:
 				if is_elite:
 					angles = [-0.13, 0.13]

@@ -27,16 +27,17 @@ func _draw() -> void:
 	draw_circle(Vector2.ZERO, 68.0, Color(portal_color.r, portal_color.g, portal_color.b, 0.18 * pulse))
 	draw_circle(Vector2.ZERO, 52.0, Color(0.08, 0.11, 0.20, 0.95))
 	draw_arc(Vector2.ZERO, 52.0, 0.0, TAU, 36, Color(0.32, 0.40, 0.58, 1.0), 5.0)
-	draw_arc(Vector2.ZERO, 44.0, anim_t * 2.5, anim_t * 2.5 + PI * 1.6, 32, portal_color, 3.5)
+	var hdr_portal := CyberTheme.hdr(portal_color, 1.8)
+	draw_arc(Vector2.ZERO, 44.0, anim_t * 2.5, anim_t * 2.5 + PI * 1.6, 32, hdr_portal, 3.8)
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
-	# 2. Vortice Dimensionale Verticale 3D dentro l'Arco (Ellissi verticali concentriche)
+	# 2. Vortice Dimensionale Verticale 3D dentro l'Arco (Ellissi verticali concentriche HDR)
 	draw_set_transform(Vector2(0, -30), 0.0, Vector2(0.86, 1.08))
 	draw_circle(Vector2.ZERO, 42.0, Color(0.02, 0.05, 0.12, 0.92))
-	draw_circle(Vector2.ZERO, 38.0, Color(portal_color.r, portal_color.g, portal_color.b, 0.34 * pulse))
-	draw_arc(Vector2.ZERO, 36.0, anim_t * 3.0, anim_t * 3.0 + PI * 1.5, 32, portal_color, 4.2)
-	draw_arc(Vector2.ZERO, 25.0, -anim_t * 4.2, -anim_t * 4.2 + PI * 1.4, 28, Color(1.0, 1.0, 1.0, 0.92), 3.0)
-	draw_circle(Vector2.ZERO, 13.0, Color(1.0, 1.0, 1.0, 0.90 * pulse))
+	draw_circle(Vector2.ZERO, 38.0, Color(portal_color.r, portal_color.g, portal_color.b, 0.38 * pulse))
+	draw_arc(Vector2.ZERO, 36.0, anim_t * 3.0, anim_t * 3.0 + PI * 1.5, 32, hdr_portal, 4.4)
+	draw_arc(Vector2.ZERO, 25.0, -anim_t * 4.2, -anim_t * 4.2 + PI * 1.4, 28, Color(1.85, 1.95, 2.0, 0.94), 3.2)
+	draw_circle(Vector2.ZERO, 13.0, Color(2.0, 2.0, 2.2, 0.92 * pulse))
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
 	# 3. Colonne Corazzate 3D Sinistra e Destra + Architrave Superiore Stargate
@@ -69,6 +70,9 @@ func _draw() -> void:
 func _on_body_entered(body: Node2D) -> void:
 	if body.is_in_group("player"):
 		print("🚪 Giocatore entra nel portale! Transizione alla stanza successiva...")
+		var vfx: Node = get_node_or_null("/root/VFXManager")
+		if vfx and vfx.has_method("spawn_room_transition"):
+			vfx.spawn_room_transition(portal_color)
 		var spawners := get_tree().get_nodes_in_group("spawner")
 		if not spawners.is_empty() and spawners[0].has_method("next_room"):
 			spawners[0].next_room()

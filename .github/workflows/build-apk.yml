@@ -57,9 +57,9 @@ jobs:
       - name: Imposta Versione Build & Compila APK Android
         run: |
           mkdir -p build/android
-          VERSION_TAG="v2.8.${{ github.run_number }}"
-          VERSION_NAME="2.8.${{ github.run_number }}"
-          VERSION_CODE=$((900 + ${{ github.run_number }}))
+          VERSION_TAG="v2.9.${{ github.run_number }}"
+          VERSION_NAME="2.9.${{ github.run_number }}"
+          VERSION_CODE=$((1000 + ${{ github.run_number }}))
           echo "Compilazione versione: $VERSION_TAG (code: $VERSION_CODE)"
 
           sed -i "s/const GAME_VERSION: String = \".*\"/const GAME_VERSION: String = \"$VERSION_TAG\"/g" scripts/global.gd
@@ -76,33 +76,37 @@ jobs:
       - name: Carica APK negli Artifacts
         uses: actions/upload-artifact@v4
         with:
-          name: V-Punk-v2.8.${{ github.run_number }}-APK
-          path: build/android/V-Punk-v2.8.${{ github.run_number }}.apk
+          name: V-Punk-v2.9.${{ github.run_number }}-APK
+          path: build/android/V-Punk-v2.9.${{ github.run_number }}.apk
 
       - name: Pubblica Release Versionata su GitHub Releases
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v2.8.${{ github.run_number }}
-          name: "V-PUNK: Rogue Protocol — Release v2.8.${{ github.run_number }}"
+          tag_name: v2.9.${{ github.run_number }}
+          name: "V-PUNK: Rogue Protocol — Release v2.9.${{ github.run_number }}"
           make_latest: true
           body: |
-            ### V-PUNK: Rogue Protocol — Versione `v2.8.${{ github.run_number }}` (Scroll Fluido in Sinapsi & Tutte le Tab, Ribilanciamento Difficoltà/Economia & UI Visuale Mercato/Sinapsi)
+            ### V-PUNK: Rogue Protocol — Versione `v2.9.${{ github.run_number }}` (Overhaul Grafico 3D Stilizzato, Luci Dinamiche HDR, Gameplay Archero & Ottimizzazione Mobile)
 
-            #### 1. Scorrimento Touch Fluido Ovunque (`SINAPSI`, `MERCATO`, `CALIBRA`, `SINTESI`, `CONTRATTI`)
-            - **Zero Blocchi allo Swipe Verticale**: eliminato `MOUSE_FILTER_STOP` da card, contenitori e pulsanti dinamici dentro `ScrollContainer` (ora tutti usano `MOUSE_FILTER_PASS` + `ACTION_MODE_BUTTON_RELEASE` con `scroll_deadzone` ottimizzato), rendendo lo scorrimento verso il basso e verso l'alto immediato anche iniziando il trascinamento sopra una card o un bottone.
+            #### 1. Grafica 3D Stilizzata, Illuminazione Dinamica & Bloom HDR
+            - **4 Nuove Arene 3D Stilizzate** (*Night City Street*, *Serra Bio-Synth*, *Fonderia Magmatica*, *Vault Arasaka*) con pavimento scuro a bassissimo rumore visivo, neon perimetrali e Portale Nord coerenti con lo stile *Archero 2 / Brawl Stars*.
+            - **Nuovi Prop 3D Frontali (`barricade`, `biopod`)** allineati alla prospettiva dell'arena e pulizia alpha di tutte le 26 sprite delle skin Operativi.
+            - **Luci Dinamiche 2D (`PointLight2D`) & Bloom HDR Screen**: portale pulsante, luci neon laterali, halo sul Player, flash allo sparo/esplosioni, particelle glow additive, micro-hitstop sui critici e transizione cyber-scan tra le stanze.
+            - **Leggibilità Bullet-Hell**: proiettili nemici ad alto contrasto (contorno scuro + HDR cremisi + nucleo bianco) e mirino olografico rotante sotto il bersaglio agganciato.
 
-            #### 2. Ribilanciamento Profondo di Difficoltà, Economia & Costi (Settori 1–12)
-            - **Economia & Costi Esponenziali**: introdotta curva esponenziale sui costi in Oro/Nuclei di **Calibrazione** (fino a Lv.20) e **Sinapsi**, riducendo l'inflazione di monete/gemme a fine run per dare vero peso ad ogni potenziamento.
-            - **Sfida Tattica Reale (Mondo 5 e oltre)**: innalzati esponenzialmente HP, danni, velocità proiettili e densità ostili dal Settore 2 al 12, con adattamento anti-oneshot su mob, Élite e Boss anche per chi possiede già equipaggiamento Epico/Leggendario molto potenziato, e tetti bilanciati a Schivata/Riduzione Danni.
+            #### 2. Gameplay, Game Feel & Contenuti Settori 9–12
+            - **Auto-Aim con Line-of-Sight (Raycast)** + **Stutter-Stepping reattivo** (stop-and-shoot immediato stile *Archero*).
+            - **Pattern Unici Boss & Ranged per Mondi 9–12**, **7 Template Tattici di Stanze**, **steering nemici attorno agli ostacoli** e **progression scaling onesto** sui mob normali.
+            - **Audio Differenziato per tutte le 8 Armi** con variazione casuale di pitch.
 
-            #### 3. Restyling Visuale & Compatto di `MERCATO`, `SINAPSI` e Sotto-Schede
-            - **Mercato Visuale**: rimossi i muri di testo in favore di 2 grandi card Casse 3D affiancate, barra compatta Gemme Gratis, banner Operativi con ritratti 3D e 3 tile visuali Gemme con cristalli disegnati.
-            - **Griglia Sinapsi 3 Colonne Stile *Archero***: 14 medaglioni iconici dedicati con livello, bonus secco (`+ATK`, `+HP`, `%`) e bottone prezzo compatto senza frasi ridondanti.
+            #### 3. Ottimizzazioni Mobile/APK & Bugfix
+            - **Renderer `Mobile` + Pipeline Texture ETC2/ASTC**, rimossi **2.894 file inutilizzati** (~5.75 MB) e ridotto il carico CPU/GC per frame in HUD e Spawner.
+            - Risolti il bug del doppio Level-Up sovrapposto (ora in coda) e il bug dello slot `PET 1` per il Drone Scudo.
 
             ---
-            **Installazione / Aggiornamento**: scarica **`V-Punk-v2.8.${{ github.run_number }}.apk`** qui sotto sul tuo smartphone Android e aprilo per aggiornare direttamente l'app mantenendo tutti i salvataggi (`versionCode` incrementato).
+            **Installazione / Aggiornamento**: scarica **`V-Punk-v2.9.${{ github.run_number }}.apk`** qui sotto sul tuo smartphone Android e aprilo per aggiornare direttamente l'app mantenendo tutti i salvataggi (`versionCode` incrementato).
           files: |
-            build/android/V-Punk-v2.8.${{ github.run_number }}.apk
+            build/android/V-Punk-v2.9.${{ github.run_number }}.apk
             build/android/V-Punk.apk
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

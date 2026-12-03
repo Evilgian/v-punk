@@ -85,6 +85,14 @@ func _physics_process(delta: float) -> void:
 
 	velocity = move_dir * speed * spd_mult
 	move_and_slide()
+	# Steering leggero attorno agli ostacoli: evita che i nemici melee restino incastrati dietro le barricate
+	if is_on_wall() and get_slide_collision_count() > 0:
+		var n := get_slide_collision(0).get_normal()
+		var tangent := Vector2(-n.y, n.x)
+		if tangent.dot(dir) < 0.0:
+			tangent = -tangent
+		velocity = (dir * 0.35 + tangent * 0.95).normalized() * speed * spd_mult
+		move_and_slide()
 
 	if dist <= 40.0 and damage_cooldown <= 0.0:
 		if player.has_method("take_damage"):

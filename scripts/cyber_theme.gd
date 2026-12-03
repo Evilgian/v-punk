@@ -21,6 +21,56 @@ const COL_EQUIPPED := Color(0.0, 0.96, 0.55, 1.0)
 static var _tex_cache: Dictionary = {}
 static var _font_bold: Font = null
 static var _font_semi: Font = null
+static var _radial_light_tex: Texture2D = null
+static var _glow_dot_tex: Texture2D = null
+
+## Restituisce un colore HDR (canali RGB moltiplicati oltre 1.0) per attivare il Bloom Cyberpunk reale
+static func hdr(col: Color, mult: float = 1.85) -> Color:
+	return Color(col.r * mult, col.g * mult, col.b * mult, col.a)
+
+## Texture radiale morbida procedurale per PointLight2D (falloff quadratico fluido)
+static func get_radial_light_texture() -> Texture2D:
+	if _radial_light_tex != null:
+		return _radial_light_tex
+	var g := Gradient.new()
+	g.offsets = PackedFloat32Array([0.0, 0.28, 0.65, 1.0])
+	g.colors = PackedColorArray([
+		Color(1.0, 1.0, 1.0, 1.0),
+		Color(1.0, 1.0, 1.0, 0.62),
+		Color(1.0, 1.0, 1.0, 0.16),
+		Color(1.0, 1.0, 1.0, 0.0)
+	])
+	var gt := GradientTexture2D.new()
+	gt.gradient = g
+	gt.width = 128
+	gt.height = 128
+	gt.fill = GradientTexture2D.FILL_RADIAL
+	gt.fill_from = Vector2(0.5, 0.5)
+	gt.fill_to = Vector2(1.0, 0.5)
+	_radial_light_tex = gt
+	return _radial_light_tex
+
+## Texture circolare luminosa per particelle spark/glow morbide (al posto dei quadratini pixelati)
+static func get_glow_dot_texture() -> Texture2D:
+	if _glow_dot_tex != null:
+		return _glow_dot_tex
+	var g := Gradient.new()
+	g.offsets = PackedFloat32Array([0.0, 0.35, 0.72, 1.0])
+	g.colors = PackedColorArray([
+		Color(1.0, 1.0, 1.0, 1.0),
+		Color(1.0, 1.0, 1.0, 0.85),
+		Color(1.0, 1.0, 1.0, 0.22),
+		Color(1.0, 1.0, 1.0, 0.0)
+	])
+	var gt := GradientTexture2D.new()
+	gt.gradient = g
+	gt.width = 32
+	gt.height = 32
+	gt.fill = GradientTexture2D.FILL_RADIAL
+	gt.fill_from = Vector2(0.5, 0.5)
+	gt.fill_to = Vector2(1.0, 0.5)
+	_glow_dot_tex = gt
+	return _glow_dot_tex
 
 static func get_cyber_font(bold: bool = true) -> Font:
 	if bold and _font_bold != null:
@@ -51,11 +101,19 @@ static func get_cyber_font(bold: bool = true) -> Font:
 static func get_model_texture(res_path: String) -> Texture2D:
 	if _tex_cache.has(res_path):
 		return _tex_cache[res_path]
+	# Percorso primario: usa la pipeline di import di Godot (compressione VRAM ETC2/ASTC + mipmaps!)
+	if ResourceLoader.exists(res_path):
+		var res_tex := load(res_path) as Texture2D
+		if res_tex:
+			_tex_cache[res_path] = res_tex
+			return res_tex
+	# Fallback per asset generati o non ancora importati
 	if FileAccess.file_exists(res_path):
 		var bytes := FileAccess.get_file_as_bytes(res_path)
 		if not bytes.is_empty():
 			var img := Image.new()
 			if img.load_png_from_buffer(bytes) == OK and not img.is_empty():
+				img.generate_mipmaps()
 				var tex := ImageTexture.create_from_image(img)
 				tex.resource_name = res_path
 				_tex_cache[res_path] = tex
@@ -64,14 +122,10 @@ static func get_model_texture(res_path: String) -> Texture2D:
 	if FileAccess.file_exists(abs_path):
 		var img2 := Image.load_from_file(abs_path)
 		if img2 and not img2.is_empty():
+			img2.generate_mipmaps()
 			var tex2 := ImageTexture.create_from_image(img2)
 			_tex_cache[res_path] = tex2
 			return tex2
-	if ResourceLoader.exists(res_path):
-		var res_tex := load(res_path) as Texture2D
-		if res_tex:
-			_tex_cache[res_path] = res_tex
-			return res_tex
 	return null
 
 static func get_rarity_color(rarity_str: String) -> Color:
@@ -451,18 +505,22 @@ static func attach_cyber_bloom(parent: Node, in_game: bool = false) -> void:
 	var env := Environment.new()
 	env.background_mode = Environment.BG_CANVAS
 	env.glow_enabled = true
+	env.set_glow_level(1, 0.75)
+	env.set_glow_level(2, 1.0)
+	env.set_glow_level(3, 0.55)
+	env.set_glow_level(4, 0.22)
 	if in_game:
-		env.glow_intensity = 0.28
-		env.glow_strength = 0.78
-		env.glow_bloom = 0.0
-		env.glow_blend_mode = Environment.GLOW_BLEND_MODE_SOFTLIGHT
-		env.glow_hdr_threshold = 1.15
-	else:
-		env.glow_intensity = 0.45
-		env.glow_strength = 0.85
+		env.glow_intensity = 0.58
+		env.glow_strength = 0.92
 		env.glow_bloom = 0.06
-		env.glow_blend_mode = Environment.GLOW_BLEND_MODE_SOFTLIGHT
-		env.glow_hdr_threshold = 0.95
+		env.glow_blend_mode = Environment.GLOW_BLEND_MODE_SCREEN
+		env.glow_hdr_threshold = 1.08
+	else:
+		env.glow_intensity = 0.52
+		env.glow_strength = 0.88
+		env.glow_bloom = 0.08
+		env.glow_blend_mode = Environment.GLOW_BLEND_MODE_SCREEN
+		env.glow_hdr_threshold = 0.98
 	we.environment = env
 	parent.add_child(we)
 

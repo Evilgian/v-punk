@@ -81,6 +81,10 @@ var shield_recharge_t: float = 0.0
 
 var is_shooting: bool = false
 var shot_kick: float = 0.0
+var shoot_cooldown: float = 0.08
+var current_target: Node2D = null
+var pending_level_ups: int = 0
+var perk_selector_open: bool = false
 var shoot_timer: Timer
 var joystick_node: Control
 
@@ -145,8 +149,9 @@ func _ready() -> void:
 					else:
 						bonus_damage += int(rst.get("value", 6))
 			if has_pet_shield:
-				var pd: Dictionary = im.get_equipped_item_in_slot("PET 2")
-				var pst: Dictionary = im.get_item_primary_stat("drone_shield", "PET 2", str(pd.get("rarity", "COMMON")))
+				var shield_slot: String = "PET 1" if im.equipped_pet1_id == "drone_shield" else "PET 2"
+				var pd: Dictionary = im.get_equipped_item_in_slot(shield_slot)
+				var pst: Dictionary = im.get_item_primary_stat("drone_shield", shield_slot, str(pd.get("rarity", "COMMON")))
 				max_hp += int(pst.get("value", 35))
 		if im.has_method("get_item_level") and has_pet_laser:
 			pet_laser_lvl = im.get_item_level("drone_laser")
@@ -207,13 +212,7 @@ func _ready() -> void:
 		shield_charges = shield_max
 
 	current_hp = max_hp
-
-	shoot_timer = Timer.new()
-	shoot_timer.wait_time = fire_rate
-	shoot_timer.one_shot = false
-	shoot_timer.autostart = true
-	shoot_timer.timeout.connect(_on_shoot_timer_timeout)
-	add_child(shoot_timer)
+	shoot_cooldown = minf(0.08, fire_rate)
 
 	if joystick_path:
 		joystick_node = get_node_or_null(joystick_path) as Control
@@ -432,17 +431,25 @@ func _physics_process(delta: float) -> void:
 
 	# In pieno stile Archero: mentre corri col joystick, l'eroe scatta rivolto nella
 	# direzione del movimento (mostrando la vera falcata 3D laterale/frontale/dorsale!);
-	# appena ti fermi per sparare, ruota fulmineo verso il nemico più vicino!
+	# appena ti fermi per sparare, ruota fulmineo verso il nemico con linea di tiro libera!
 	var closest := get_closest_enemy()
+	current_target = closest
 	if velocity.length() >= 12.0:
 		target_aim_angle = velocity.angle()
 		aim_angle = lerp_angle(aim_angle, target_aim_angle, minf(1.0, delta * 24.0))
+		# Stutter-stepping reattivo: in movimento il cooldown scende fino a 0.055s così appena ti fermi spari subito!
+		shoot_cooldown = maxf(0.055, shoot_cooldown - delta)
 	elif closest:
 		target_aim_angle = (closest.global_position - global_position).angle()
 		aim_angle = lerp_angle(aim_angle, target_aim_angle, minf(1.0, delta * 28.0))
+		shoot_cooldown -= delta
+		if shoot_cooldown <= 0.0:
+			shoot_cooldown = fire_rate
+			_on_shoot_timer_timeout()
 	else:
 		target_aim_angle = -PI * 0.5
 		aim_angle = lerp_angle(aim_angle, target_aim_angle, minf(1.0, delta * 14.0))
+		shoot_cooldown = maxf(0.055, shoot_cooldown - delta)
 
 func _process(delta: float) -> void:
 	anim_t += delta
@@ -696,33 +703,72 @@ func add_exp(amount: int) -> void:
 		level += 1
 		exp_to_next_level = int(exp_to_next_level * 1.5)
 		leveled_up.emit(level)
-		trigger_level_up()
+		pending_level_ups += 1
 
 	exp_changed.emit(current_exp, exp_to_next_level)
+	if pending_level_ups > 0 and not perk_selector_open:
+		trigger_level_up()
 
 func trigger_level_up() -> void:
+	if perk_selector_open or pending_level_ups <= 0:
+		return
+	pending_level_ups -= 1
+	perk_selector_open = true
 	get_tree().paused = true
 	if perk_selector_scene:
 		var selector := perk_selector_scene.instantiate() as CanvasLayer
 		if selector:
+			selector.tree_exited.connect(_on_perk_selector_closed)
 			get_tree().current_scene.add_child(selector)
+		else:
+			perk_selector_open = false
+	else:
+		perk_selector_open = false
+
+func _on_perk_selector_closed() -> void:
+	perk_selector_open = false
+	if pending_level_ups > 0 and is_inside_tree() and current_hp > 0:
+		call_deferred("trigger_level_up")
+
+func _has_line_of_sight(target_node: Node2D) -> bool:
+	var space_state := get_world_2d().direct_space_state
+	if not space_state:
+		return true
+	var query := PhysicsRayQueryParameters2D.create(global_position, target_node.global_position)
+	query.exclude = [get_rid()]
+	var hit := space_state.intersect_ray(query)
+	if hit.is_empty():
+		return true
+	var collider: Object = hit.get("collider")
+	if collider == target_node:
+		return true
+	if collider is Node and (collider as Node).is_in_group("enemies"):
+		return true
+	return false
 
 func get_closest_enemy() -> Node2D:
 	var enemies := get_tree().get_nodes_in_group("enemies")
 	if enemies.is_empty():
 		return null
 
-	var closest_enemy: Node2D = null
-	var min_distance := INF
+	var closest_los: Node2D = null
+	var min_los_dist := INF
+	var closest_any: Node2D = null
+	var min_any_dist := INF
+	var check_los: bool = (WeaponDB.equipped_weapon_id != "homing_wand" and not has_homing_rounds)
 
 	for enemy in enemies:
 		if is_instance_valid(enemy) and enemy is Node2D:
-			var dist := global_position.distance_squared_to(enemy.global_position)
-			if dist < min_distance:
-				min_distance = dist
-				closest_enemy = enemy
+			var en := enemy as Node2D
+			var dist := global_position.distance_squared_to(en.global_position)
+			if dist < min_any_dist:
+				min_any_dist = dist
+				closest_any = en
+			if check_los and dist < min_los_dist and _has_line_of_sight(en):
+				min_los_dist = dist
+				closest_los = en
 
-	return closest_enemy
+	return closest_los if closest_los != null else closest_any
 
 func _get_muzzle_world_pos(dir: Vector2) -> Vector2:
 	return global_position + CyberModels.get_hero_muzzle_offset(WeaponDB.equipped_weapon_id, dir.angle(), 88.0)
@@ -799,18 +845,24 @@ func _spawn_projectile_from(origin: Vector2, dir: Vector2, dmg_mult: float = 1.0
 			projectile.queue_free()
 			return
 		if dmg_mult >= 1.0:
-			SoundFX.play_shoot()
+			if SoundFX.has_method("play_weapon_shoot"):
+				SoundFX.play_weapon_shoot(eq_w)
+			else:
+				SoundFX.play_shoot()
 
 func _on_shoot_timer_timeout() -> void:
 	if not is_shooting:
 		return
 
-	var target_enemy := get_closest_enemy()
+	var target_enemy := current_target if is_instance_valid(current_target) else get_closest_enemy()
 	if target_enemy:
 		var base_dir := (target_enemy.global_position - global_position).normalized()
 		aim_angle = base_dir.angle()
 		shot_kick = 1.0
 		shot_counter += 1
+		var vfx: Node = get_node_or_null("/root/VFXManager")
+		if vfx and vfx.has_method("spawn_flash_light"):
+			vfx.spawn_flash_light(_get_muzzle_world_pos(base_dir), Global.get_player_accent_color(), 1.25, 0.09)
 
 		if twin_shot_stacks > 0:
 			var muz_p := _get_muzzle_world_pos(base_dir)

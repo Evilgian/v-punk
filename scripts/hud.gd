@@ -16,6 +16,8 @@ var boss_base_title: String = ""
 
 var run_coins_lbl: Label = null
 var run_cores_lbl: Label = null
+var _last_run_coins: int = -1
+var _last_run_scrolls: int = -1
 var cur_shields: int = 0
 var max_shields: int = 0
 var last_hp: int = 100
@@ -50,10 +52,12 @@ func _ready() -> void:
 		setup(players[0])
 
 func _process(_delta: float) -> void:
-	if run_coins_lbl:
-		run_coins_lbl.text = "+" + str(Global.run_coins)
-	if run_cores_lbl:
-		run_cores_lbl.text = "+" + str(Global.run_scrolls)
+	if run_coins_lbl and Global.run_coins != _last_run_coins:
+		_last_run_coins = Global.run_coins
+		run_coins_lbl.text = "+" + str(_last_run_coins)
+	if run_cores_lbl and Global.run_scrolls != _last_run_scrolls:
+		_last_run_scrolls = Global.run_scrolls
+		run_cores_lbl.text = "+" + str(_last_run_scrolls)
 
 func setup(player: Node) -> void:
 	if not player: return
