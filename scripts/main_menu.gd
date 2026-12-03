@@ -1003,13 +1003,38 @@ func _rebuild_sector_node_strip(selected_world: WorldData) -> void:
 
 	var strip_box := VBoxContainer.new()
 	strip_box.name = "SectorNodeStrip"
-	strip_box.add_theme_constant_override("separation", 5)
+	strip_box.add_theme_constant_override("separation", 8)
+
+	# Calcola quanti mondi sono effettivamente completati per il riepilogo immediato in cima!
+	var total_worlds: int = WorldDB.world_order.size()
+	var cleared_count: int = 0
+	for wid_c in WorldDB.world_order:
+		var wo_c: WorldData = WorldDB.worlds.get(wid_c, null) as WorldData
+		var br_c: int = Global.get_world_best_room(wid_c) if Global.has_method("get_world_best_room") else 0
+		if wo_c != null and br_c >= wo_c.total_rooms:
+			cleared_count += 1
+
+	var top_summary := HBoxContainer.new()
+	top_summary.add_theme_constant_override("separation", 8)
+	var lbl_camp := Label.new()
+	lbl_camp.text = "MAPPA SETTORI"
+	lbl_camp.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	lbl_camp.add_theme_font_size_override("font_size", 14)
+	CyberTheme.style_label(lbl_camp, Color(0.74, 0.86, 0.98, 0.95), 2)
+	top_summary.add_child(lbl_camp)
+
+	var lbl_prog := Label.new()
+	lbl_prog.text = "✓ COMPLETATI: %d / %d" % [cleared_count, total_worlds]
+	lbl_prog.add_theme_font_size_override("font_size", 14)
+	CyberTheme.style_label(lbl_prog, CyberTheme.COL_GREEN if cleared_count > 0 else Color(0.68, 0.78, 0.90, 0.90), 2)
+	top_summary.add_child(lbl_prog)
+	strip_box.add_child(top_summary)
 
 	var grid := GridContainer.new()
 	grid.columns = 6
 	grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	grid.add_theme_constant_override("h_separation", 6)
-	grid.add_theme_constant_override("v_separation", 6)
+	grid.add_theme_constant_override("h_separation", 7)
+	grid.add_theme_constant_override("v_separation", 7)
 	strip_box.add_child(grid)
 
 	var sel_idx: int = WorldDB.world_order.find(selected_world.id)
@@ -1024,12 +1049,12 @@ func _rebuild_sector_node_strip(selected_world: WorldData) -> void:
 		var has_claim: bool = (WorldDB.count_claimable_milestones(wid) > 0) if WorldDB.has_method("count_claimable_milestones") else false
 
 		var n_btn := Button.new()
-		n_btn.custom_minimum_size = Vector2(0, 34)
+		n_btn.custom_minimum_size = Vector2(0, 42)
 		n_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		n_btn.mouse_filter = Control.MOUSE_FILTER_PASS
 		n_btn.action_mode = BaseButton.ACTION_MODE_BUTTON_RELEASE
 		n_btn.focus_mode = Control.FOCUS_NONE
-		n_btn.add_theme_font_size_override("font_size", 14)
+		n_btn.add_theme_font_size_override("font_size", 15)
 		var f_bold := CyberTheme.get_cyber_font(true)
 		if f_bold:
 			n_btn.add_theme_font_override("font", f_bold)
@@ -1040,45 +1065,58 @@ func _rebuild_sector_node_strip(selected_world: WorldData) -> void:
 		elif is_cleared:
 			n_btn.text = "✓ " + num_str
 		elif not is_unl:
-			n_btn.text = "× " + num_str
+			n_btn.text = "🔒" + num_str
 		else:
-			n_btn.text = num_str
+			n_btn.text = "▶ " + num_str if is_sel else num_str
 
 		var sb := StyleBoxFlat.new()
 		var w_acc: Color = w_obj.accent_color if w_obj else CyberTheme.COL_CYAN
-		if is_sel:
-			sb.bg_color = CyberTheme.COL_YELLOW if is_unl else Color(0.28, 0.06, 0.12, 0.98)
-			sb.border_color = Color.WHITE if is_unl else CyberTheme.COL_MAGENTA
-			sb.border_width_left = 3; sb.border_width_top = 1; sb.border_width_right = 1; sb.border_width_bottom = 2
+		if is_cleared:
+			# Il verde smeraldo resta SEMPRE visibile anche quando il settore è selezionato!
+			sb.bg_color = Color(0.05, 0.34, 0.22, 0.98) if is_sel else Color(0.03, 0.20, 0.14, 0.95)
+			sb.border_color = Color.WHITE if is_sel else CyberTheme.COL_GREEN
+			sb.border_width_left = 2 if is_sel else 1
+			sb.border_width_top = 2 if is_sel else 1
+			sb.border_width_right = 2 if is_sel else 1
+			sb.border_width_bottom = 3 if is_sel else 2
+			if is_sel:
+				sb.shadow_color = Color(CyberTheme.COL_GREEN.r, CyberTheme.COL_GREEN.g, CyberTheme.COL_GREEN.b, 0.45)
+				sb.shadow_size = 6
+		elif is_sel and is_unl:
+			sb.bg_color = Color(0.98, 0.76, 0.16, 1.0)
+			sb.border_color = Color.WHITE
+			sb.border_width_left = 2; sb.border_width_top = 2; sb.border_width_right = 2; sb.border_width_bottom = 3
+			sb.shadow_color = Color(0.98, 0.76, 0.16, 0.42)
+			sb.shadow_size = 6
+		elif is_sel and not is_unl:
+			sb.bg_color = Color(0.28, 0.07, 0.14, 0.96)
+			sb.border_color = CyberTheme.COL_MAGENTA
+			sb.border_width_left = 2; sb.border_width_top = 2; sb.border_width_right = 2; sb.border_width_bottom = 2
 		elif has_claim:
-			sb.bg_color = Color(0.22, 0.19, 0.03, 0.96)
-			sb.border_color = CyberTheme.COL_YELLOW
-			sb.border_width_left = 3; sb.border_width_top = 1; sb.border_width_right = 1; sb.border_width_bottom = 1
-		elif is_cleared:
-			sb.bg_color = Color(0.03, 0.16, 0.11, 0.94)
-			sb.border_color = CyberTheme.COL_GREEN
-			sb.border_width_left = 3; sb.border_width_top = 1; sb.border_width_right = 1; sb.border_width_bottom = 1
+			sb.bg_color = Color(0.26, 0.20, 0.04, 0.96)
+			sb.border_color = Color(1.0, 0.82, 0.22, 1.0)
+			sb.border_width_left = 1; sb.border_width_top = 1; sb.border_width_right = 1; sb.border_width_bottom = 2
 		elif is_unl:
-			sb.bg_color = Color(0.05, 0.08, 0.14, 0.94)
-			sb.border_color = w_acc
-			sb.border_width_left = 3; sb.border_width_top = 1; sb.border_width_right = 1; sb.border_width_bottom = 1
+			sb.bg_color = Color(0.06, 0.10, 0.18, 0.94)
+			sb.border_color = Color(w_acc.r, w_acc.g, w_acc.b, 0.72)
+			sb.border_width_left = 1; sb.border_width_top = 1; sb.border_width_right = 1; sb.border_width_bottom = 2
 		else:
-			sb.bg_color = Color(0.025, 0.03, 0.055, 0.78)
-			sb.border_color = Color(0.18, 0.22, 0.30, 0.45)
-			sb.border_width_bottom = 1
-		sb.corner_radius_top_left = 2; sb.corner_radius_top_right = 2
-		sb.corner_radius_bottom_left = 2; sb.corner_radius_bottom_right = 6
+			sb.bg_color = Color(0.03, 0.04, 0.07, 0.72)
+			sb.border_color = Color(0.18, 0.23, 0.34, 0.38)
+			sb.border_width_left = 1; sb.border_width_top = 1; sb.border_width_right = 1; sb.border_width_bottom = 1
+		sb.corner_radius_top_left = 9; sb.corner_radius_top_right = 9
+		sb.corner_radius_bottom_left = 9; sb.corner_radius_bottom_right = 9
 		sb.content_margin_left = 4; sb.content_margin_right = 4
-		sb.content_margin_top = 3; sb.content_margin_bottom = 3
+		sb.content_margin_top = 4; sb.content_margin_bottom = 4
 
 		n_btn.add_theme_stylebox_override("normal", sb)
 		n_btn.add_theme_stylebox_override("hover", sb)
 		n_btn.add_theme_stylebox_override("pressed", sb)
-		if is_sel and is_unl:
-			n_btn.add_theme_color_override("font_color", Color(0.04, 0.05, 0.08, 1.0))
+		if is_sel and is_unl and not is_cleared:
+			n_btn.add_theme_color_override("font_color", Color(0.05, 0.06, 0.10, 1.0))
 			n_btn.add_theme_constant_override("outline_size", 0)
 		else:
-			var fc := CyberTheme.COL_YELLOW if has_claim else (Color.WHITE if is_unl else Color(0.46, 0.52, 0.62, 0.78))
+			var fc := Color(0.55, 1.0, 0.78, 1.0) if is_cleared else (CyberTheme.COL_YELLOW if has_claim else (Color.WHITE if is_unl else Color(0.45, 0.52, 0.64, 0.65)))
 			n_btn.add_theme_color_override("font_color", fc)
 			n_btn.add_theme_color_override("font_outline_color", Color(0.02, 0.03, 0.06, 0.95))
 			n_btn.add_theme_constant_override("outline_size", 2)
@@ -1086,6 +1124,46 @@ func _rebuild_sector_node_strip(selected_world: WorldData) -> void:
 		var dir_hint: int = 1 if i >= sel_idx else -1
 		n_btn.pressed.connect(func(): _select_world_by_id(wid, dir_hint))
 		grid.add_child(n_btn)
+
+	# Badge di Stato Chiaro per il Settore attualmente visualizzato (COMPLETATO / IN CORSO / BLOCCATO)
+	var sel_num: int = sel_idx + 1
+	var sel_locked: bool = (sel_num > Global.max_unlocked_world)
+	var sel_best: int = Global.get_world_best_room(selected_world.id) if Global.has_method("get_world_best_room") else 0
+	var sel_tot: int = maxi(1, selected_world.total_rooms)
+	var sel_cleared: bool = (sel_best >= sel_tot)
+
+	var status_pill := PanelContainer.new()
+	status_pill.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var sp_sb := StyleBoxFlat.new()
+	sp_sb.corner_radius_top_left = 8; sp_sb.corner_radius_top_right = 8
+	sp_sb.corner_radius_bottom_left = 8; sp_sb.corner_radius_bottom_right = 8
+	sp_sb.content_margin_left = 12; sp_sb.content_margin_right = 12
+	sp_sb.content_margin_top = 5; sp_sb.content_margin_bottom = 5
+	sp_sb.border_width_left = 1; sp_sb.border_width_top = 1; sp_sb.border_width_right = 1; sp_sb.border_width_bottom = 2
+
+	var status_lbl := Label.new()
+	status_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	status_lbl.add_theme_font_size_override("font_size", 14)
+
+	if sel_locked:
+		sp_sb.bg_color = Color(0.22, 0.05, 0.10, 0.90)
+		sp_sb.border_color = CyberTheme.COL_MAGENTA
+		status_lbl.text = "🔒 BLOCCATO  •  COMPLETA PRIMA IL SETTORE %02d" % maxi(1, sel_num - 1)
+		CyberTheme.style_label(status_lbl, Color(1.0, 0.55, 0.65, 1.0), 2)
+	elif sel_cleared:
+		sp_sb.bg_color = Color(0.03, 0.24, 0.16, 0.94)
+		sp_sb.border_color = CyberTheme.COL_GREEN
+		status_lbl.text = "✓ SETTORE COMPLETATO AL 100%%  •  %d / %d ZONE LIBERATE" % [sel_tot, sel_tot]
+		CyberTheme.style_label(status_lbl, Color(0.55, 1.0, 0.78, 1.0), 2)
+	else:
+		sp_sb.bg_color = Color(0.05, 0.14, 0.26, 0.92)
+		sp_sb.border_color = CyberTheme.COL_CYAN
+		status_lbl.text = "▶ SETTORE ATTIVO  •  RECORD ATTUALE: ZONA %d / %d" % [sel_best, sel_tot]
+		CyberTheme.style_label(status_lbl, Color(0.70, 0.95, 1.0, 1.0), 2)
+
+	status_pill.add_theme_stylebox_override("panel", sp_sb)
+	status_pill.add_child(status_lbl)
+	strip_box.add_child(status_pill)
 
 	wc_vbox.add_child(strip_box)
 	wc_vbox.move_child(strip_box, 0)

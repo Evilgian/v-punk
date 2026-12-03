@@ -419,7 +419,9 @@ func _physics_process(delta: float) -> void:
 			if joy_vec != Vector2.ZERO:
 				move_dir = joy_vec
 
-	velocity = move_dir * speed * speed_modifier * env_slow_mult
+	var target_vel := move_dir * speed * speed_modifier * env_slow_mult
+	var accel_rate: float = 2800.0 if move_dir != Vector2.ZERO else 3200.0
+	velocity = velocity.move_toward(target_vel, accel_rate * delta)
 	move_and_slide()
 
 	# Clamp Eroe tassativo dentro i confini 3D del ponte (con accesso alla nicchia Stargate in alto)

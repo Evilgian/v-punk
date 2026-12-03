@@ -232,26 +232,29 @@ static func make_rarity_card_box(rarity_str: String, pad_h: int = 12, pad_v: int
 			file_name = "ui_card_common_3d.png"
 	return _make_9slice_box("res://assets/cyber_models/" + file_name, 22, pad_h, pad_h, pad_v, pad_v + 2)
 
-## Contatore Telemetrico HUD Ossidiana + Barra Laterale Neon
+## Contatore Telemetrico HUD Dark-Glass Moderno
 static func make_glass_counter_box(accent: Color) -> StyleBoxFlat:
 	var sb := StyleBoxFlat.new()
-	sb.bg_color = Color(0.035, 0.045, 0.075, 0.95)
-	sb.border_color = Color(accent.r, accent.g, accent.b, 0.82)
-	sb.border_width_left = 4
+	sb.bg_color = Color(0.055, 0.082, 0.14, 0.90)
+	sb.border_color = Color(accent.r, accent.g, accent.b, 0.65)
+	sb.border_width_left = 1
 	sb.border_width_top = 1
 	sb.border_width_right = 1
-	sb.border_width_bottom = 1
-	sb.corner_radius_top_left = 2
-	sb.corner_radius_top_right = 2
-	sb.corner_radius_bottom_left = 2
-	sb.corner_radius_bottom_right = 6
-	sb.content_margin_left = 10
-	sb.content_margin_right = 10
+	sb.border_width_bottom = 2
+	sb.corner_radius_top_left = 10
+	sb.corner_radius_top_right = 10
+	sb.corner_radius_bottom_left = 10
+	sb.corner_radius_bottom_right = 10
+	sb.content_margin_left = 11
+	sb.content_margin_right = 11
 	sb.content_margin_top = 6
 	sb.content_margin_bottom = 6
+	sb.shadow_color = Color(0.0, 0.01, 0.04, 0.35)
+	sb.shadow_size = 4
+	sb.shadow_offset = Vector2(0, 2)
 	return sb
 
-## Stile Pulsanti Sub-Tab Alta Visibilità (SKIN | DOTAZIONE | CALIBRA | SINTESI, Filtri, ecc.)
+## Stile Pulsanti Sub-Tab Moderno Dark-Glass (SKIN | DOTAZIONE | CALIBRA | SINTESI, Filtri, ecc.)
 static func style_segmented_tab(btn: Button, is_active: bool, accent: Color = COL_CYAN) -> void:
 	if not btn:
 		return
@@ -261,49 +264,49 @@ static func style_segmented_tab(btn: Button, is_active: bool, accent: Color = CO
 	var sb := StyleBoxFlat.new()
 	var sb_h := StyleBoxFlat.new()
 	if is_active:
-		# Placca attiva Giallo Cyberpunk / Accento Pieno ad altissimo contrasto!
-		sb.bg_color = COL_YELLOW
-		sb.border_color = Color.WHITE
-		sb.border_width_left = 4
+		# Tab attivo: Ciano/Ambra satinato luminoso moderno ad alto contrasto
+		sb.bg_color = Color(0.98, 0.78, 0.16, 1.0)
+		sb.border_color = Color(1.0, 0.94, 0.68, 0.95)
+		sb.border_width_left = 1
 		sb.border_width_top = 2
-		sb.border_width_right = 2
-		sb.border_width_bottom = 3
-		sb.shadow_color = Color(COL_YELLOW.r, COL_YELLOW.g, COL_YELLOW.b, 0.32)
-		sb.shadow_size = 5
+		sb.border_width_right = 1
+		sb.border_width_bottom = 2
+		sb.shadow_color = Color(0.98, 0.76, 0.14, 0.35)
+		sb.shadow_size = 6
 	else:
-		# Pulsante inattivo solido, ben definito e subito riconoscibile come cliccabile!
-		sb.bg_color = Color(0.08, 0.13, 0.23, 0.98)
-		sb.border_color = Color(accent.r * 0.55 + 0.22, accent.g * 0.55 + 0.30, accent.b * 0.55 + 0.40, 0.92)
-		sb.border_width_left = 4
+		# Tab inattivo: vetro scuro elegante con bordo sottile
+		sb.bg_color = Color(0.065, 0.10, 0.18, 0.92)
+		sb.border_color = Color(accent.r * 0.45 + 0.20, accent.g * 0.45 + 0.28, accent.b * 0.45 + 0.38, 0.55)
+		sb.border_width_left = 1
 		sb.border_width_top = 1
 		sb.border_width_right = 1
 		sb.border_width_bottom = 2
-	sb.corner_radius_top_left = 2
-	sb.corner_radius_top_right = 2
-	sb.corner_radius_bottom_left = 2
-	sb.corner_radius_bottom_right = 8
+	sb.corner_radius_top_left = 9
+	sb.corner_radius_top_right = 9
+	sb.corner_radius_bottom_left = 9
+	sb.corner_radius_bottom_right = 9
 	sb.content_margin_left = 8
 	sb.content_margin_right = 8
 	sb.content_margin_top = 8
 	sb.content_margin_bottom = 8
 	sb_h = sb.duplicate() as StyleBoxFlat
 	if not is_active:
-		sb_h.bg_color = Color(0.12, 0.19, 0.32, 1.0)
+		sb_h.bg_color = Color(0.10, 0.16, 0.28, 0.98)
 	btn.add_theme_stylebox_override("normal", sb)
 	btn.add_theme_stylebox_override("hover", sb_h)
 	btn.add_theme_stylebox_override("pressed", sb)
 	if is_active:
-		btn.add_theme_color_override("font_color", Color(0.04, 0.05, 0.09, 1.0))
-		btn.add_theme_color_override("font_hover_color", Color(0.04, 0.05, 0.09, 1.0))
-		btn.add_theme_color_override("font_pressed_color", Color(0.04, 0.05, 0.09, 1.0))
-		btn.add_theme_color_override("font_outline_color", Color(1.0, 0.98, 0.65, 0.35))
-		btn.add_theme_constant_override("outline_size", 1)
+		btn.add_theme_color_override("font_color", Color(0.05, 0.06, 0.10, 1.0))
+		btn.add_theme_color_override("font_hover_color", Color(0.02, 0.03, 0.06, 1.0))
+		btn.add_theme_color_override("font_pressed_color", Color(0.05, 0.06, 0.10, 1.0))
+		btn.add_theme_color_override("font_outline_color", Color(1.0, 0.95, 0.72, 0.25))
+		btn.add_theme_constant_override("outline_size", 0)
 	else:
-		btn.add_theme_color_override("font_color", Color(0.93, 0.97, 1.0, 1.0))
+		btn.add_theme_color_override("font_color", Color(0.86, 0.92, 0.98, 1.0))
 		btn.add_theme_color_override("font_hover_color", Color.WHITE)
 		btn.add_theme_color_override("font_pressed_color", Color.WHITE)
-		btn.add_theme_color_override("font_outline_color", Color(0.02, 0.03, 0.07, 0.98))
-		btn.add_theme_constant_override("outline_size", 3)
+		btn.add_theme_color_override("font_outline_color", Color(0.02, 0.03, 0.07, 0.90))
+		btn.add_theme_constant_override("outline_size", 2)
 
 static func make_equipped_badge_box() -> StyleBoxFlat:
 	var sb := StyleBoxFlat.new()
@@ -347,27 +350,27 @@ static func make_cyber_box(
 	border: Color = COL_CYAN,
 	_skew_x: float = 0.0,
 	border_w: int = 1,
-	left_accent_w: int = 4,
+	_left_accent_w: int = 2,
 	glow_size: int = 4
 ) -> StyleBoxFlat:
 	var sb := StyleBoxFlat.new()
 	sb.bg_color = bg
 	sb.skew = Vector2.ZERO
-	sb.border_width_left = maxi(border_w, left_accent_w)
+	sb.border_width_left = border_w
 	sb.border_width_top = border_w
 	sb.border_width_right = border_w
 	sb.border_width_bottom = border_w + 1
-	sb.border_color = border
-	sb.corner_radius_top_left = 2
-	sb.corner_radius_top_right = 2
-	sb.corner_radius_bottom_left = 2
-	sb.corner_radius_bottom_right = 8
+	sb.border_color = Color(border.r, border.g, border.b, minf(border.a, 0.78))
+	sb.corner_radius_top_left = 10
+	sb.corner_radius_top_right = 10
+	sb.corner_radius_bottom_left = 10
+	sb.corner_radius_bottom_right = 14
 	sb.content_margin_left = 12
 	sb.content_margin_right = 12
 	sb.content_margin_top = 8
 	sb.content_margin_bottom = 8
 	if glow_size > 0:
-		sb.shadow_color = Color(0.0, 0.01, 0.04, 0.55)
+		sb.shadow_color = Color(0.0, 0.01, 0.04, 0.45)
 		sb.shadow_size = maxi(3, glow_size)
 		sb.shadow_offset = Vector2(0, 3)
 	return sb

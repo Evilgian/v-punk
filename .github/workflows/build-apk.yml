@@ -57,9 +57,9 @@ jobs:
       - name: Imposta Versione Build & Compila APK Android
         run: |
           mkdir -p build/android
-          VERSION_TAG="v2.9.${{ github.run_number }}"
-          VERSION_NAME="2.9.${{ github.run_number }}"
-          VERSION_CODE=$((1000 + ${{ github.run_number }}))
+          VERSION_TAG="v3.0.${{ github.run_number }}"
+          VERSION_NAME="3.0.${{ github.run_number }}"
+          VERSION_CODE=$((1100 + ${{ github.run_number }}))
           echo "Compilazione versione: $VERSION_TAG (code: $VERSION_CODE)"
 
           sed -i "s/const GAME_VERSION: String = \".*\"/const GAME_VERSION: String = \"$VERSION_TAG\"/g" scripts/global.gd
@@ -76,37 +76,32 @@ jobs:
       - name: Carica APK negli Artifacts
         uses: actions/upload-artifact@v4
         with:
-          name: V-Punk-v2.9.${{ github.run_number }}-APK
-          path: build/android/V-Punk-v2.9.${{ github.run_number }}.apk
+          name: V-Punk-v3.0.${{ github.run_number }}-APK
+          path: build/android/V-Punk-v3.0.${{ github.run_number }}.apk
 
       - name: Pubblica Release Versionata su GitHub Releases
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v2.9.${{ github.run_number }}
-          name: "V-PUNK: Rogue Protocol — Release v2.9.${{ github.run_number }}"
+          tag_name: v3.0.${{ github.run_number }}
+          name: "V-PUNK: Rogue Protocol — Release v3.0.${{ github.run_number }}"
           make_latest: true
           body: |
-            ### V-PUNK: Rogue Protocol — Versione `v2.9.${{ github.run_number }}` (Overhaul Grafico 3D Stilizzato, Luci Dinamiche HDR, Gameplay Archero & Ottimizzazione Mobile)
+            ### V-PUNK: Rogue Protocol — Versione `v3.0.${{ github.run_number }}` (UI Dark-Glass Moderna, Mappa Settori Chiara & Movimenti Naturali)
 
-            #### 1. Grafica 3D Stilizzata, Illuminazione Dinamica & Bloom HDR
-            - **4 Nuove Arene 3D Stilizzate** (*Night City Street*, *Serra Bio-Synth*, *Fonderia Magmatica*, *Vault Arasaka*) con pavimento scuro a bassissimo rumore visivo, neon perimetrali e Portale Nord coerenti con lo stile *Archero 2 / Brawl Stars*.
-            - **Nuovi Prop 3D Frontali (`barricade`, `biopod`)** allineati alla prospettiva dell'arena e pulizia alpha di tutte le 26 sprite delle skin Operativi.
-            - **Luci Dinamiche 2D (`PointLight2D`) & Bloom HDR Screen**: portale pulsante, luci neon laterali, halo sul Player, flash allo sparo/esplosioni, particelle glow additive, micro-hitstop sui critici e transizione cyber-scan tra le stanze.
-            - **Leggibilità Bullet-Hell**: proiettili nemici ad alto contrasto (contorno scuro + HDR cremisi + nucleo bianco) e mirino olografico rotante sotto il bersaglio agganciato.
+            #### 1. Restyling Completo UI Cyberpunk (Modern Dark-Glass Sci-Fi)
+            - **Nuovo Pack 9-Slice Moderno**: sostituiti tutti i vecchi pulsanti e pannelli piatti con superfici dark-glass satinate, gradienti morbidi, riflessi speculari superiori e bottoni primari ambra-oro 3D su tutte le schermate.
 
-            #### 2. Gameplay, Game Feel & Contenuti Settori 9–12
-            - **Auto-Aim con Line-of-Sight (Raycast)** + **Stutter-Stepping reattivo** (stop-and-shoot immediato stile *Archero*).
-            - **Pattern Unici Boss & Ranged per Mondi 9–12**, **7 Template Tattici di Stanze**, **steering nemici attorno agli ostacoli** e **progression scaling onesto** sui mob normali.
-            - **Audio Differenziato per tutte le 8 Armi** con variazione casuale di pitch.
+            #### 2. Selezione Mondi & Stato Completamento Immediati
+            - **Contatore `✓ COMPLETATI: X / 12`** e griglia 12 settori più grande e leggibile (`✓` verde smeraldo sempre visibile anche sul mondo selezionato, `🔒` per i bloccati, `★` per premi pronti).
+            - **Badge di Stato Grande** nella card del mondo (`✓ SETTORE COMPLETATO AL 100%` / `▶ SETTORE ATTIVO` / `🔒 BLOCCATO`).
 
-            #### 3. Ottimizzazioni Mobile/APK & Bugfix
-            - **Renderer `Mobile` + Pipeline Texture ETC2/ASTC**, rimossi **2.894 file inutilizzati** (~5.75 MB) e ridotto il carico CPU/GC per frame in HUD e Spawner.
-            - Risolti il bug del doppio Level-Up sovrapposto (ora in coda) e il bug dello slot `PET 1` per il Drone Scudo.
+            #### 3. Movimenti Eroe e Nemici Fluidi e Naturali
+            - Rimosso lo scatto del frame frontale nella corsa dell'eroe, aggiunta accelerazione/decelerazione morbida, isteresi sul flip sinistra/destra per eroe/nemici/boss e rimosso l'effetto deformazione "gelatina" sui nemici.
 
             ---
-            **Installazione / Aggiornamento**: scarica **`V-Punk-v2.9.${{ github.run_number }}.apk`** qui sotto sul tuo smartphone Android e aprilo per aggiornare direttamente l'app mantenendo tutti i salvataggi (`versionCode` incrementato).
+            **Installazione / Aggiornamento**: scarica **`V-Punk-v3.0.${{ github.run_number }}.apk`** qui sotto sul tuo smartphone Android e aprilo per aggiornare direttamente l'app mantenendo tutti i salvataggi (`versionCode` incrementato).
           files: |
-            build/android/V-Punk-v2.9.${{ github.run_number }}.apk
+            build/android/V-Punk-v3.0.${{ github.run_number }}.apk
             build/android/V-Punk.apk
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

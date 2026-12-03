@@ -83,7 +83,8 @@ func _physics_process(delta: float) -> void:
 				lunge_warn_t = 0.34
 				lunge_cd = randf_range(2.4, 3.4)
 
-	velocity = move_dir * speed * spd_mult
+	var desired_vel := move_dir * speed * spd_mult
+	velocity = velocity.lerp(desired_vel, minf(1.0, delta * 9.5))
 	move_and_slide()
 	# Steering leggero attorno agli ostacoli: evita che i nemici melee restino incastrati dietro le barricate
 	if is_on_wall() and get_slide_collision_count() > 0:

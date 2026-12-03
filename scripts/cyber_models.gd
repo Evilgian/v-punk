@@ -109,6 +109,16 @@ static func _draw_segmented_mech_walker(
 	_draw_part(c, torso_tex, waist_pivot, torso_sway, Rect2(Vector2(-torso_w * 0.50, -torso_h * 0.78), Vector2(torso_w, torso_h)), flip_h, modulate)
 
 
+static func _resolve_facing_left(c: CanvasItem, cos_val: float, threshold: float = 0.22) -> bool:
+	var prev: bool = bool(c.get_meta("_last_face_left", false))
+	if cos_val < -threshold:
+		prev = true
+	elif cos_val > threshold:
+		prev = false
+	c.set_meta("_last_face_left", prev)
+	return prev
+
+
 static func _draw_arachnid_unit(
 	c: CanvasItem,
 	tex: Texture2D,
@@ -124,13 +134,13 @@ static func _draw_arachnid_unit(
 		return
 	var w: float = height * _aspect(tex, 1.0)
 	var sx: float = -1.0 if flip_h else 1.0
-	var scuttle_bob: float = -absf(sin(anim_t * speed_freq)) * (height * 0.048)
-	var gait_shear: float = sin(anim_t * speed_freq) * 0.065
-	var squash_y: float = 1.0 + cos(anim_t * speed_freq * 2.0) * 0.032
-	var squash_x: float = 1.0 - cos(anim_t * speed_freq * 2.0) * 0.024
-	var rot: float = lunge_pitch * sx + sin(anim_t * speed_freq * 0.5) * 0.035
+	# Passo solido e naturale (zero deformazione "gelatina" shear!)
+	var scuttle_bob: float = -absf(sin(anim_t * speed_freq * 0.55)) * (height * 0.032)
+	var squash_y: float = 1.0 + cos(anim_t * speed_freq * 1.1) * 0.018
+	var squash_x: float = 1.0 - cos(anim_t * speed_freq * 1.1) * 0.014
+	var rot: float = lunge_pitch * sx + sin(anim_t * speed_freq * 0.55) * 0.024
 
-	var xform := Transform2D(rot, Vector2(sx * squash_x, squash_y), gait_shear, feet + Vector2(0.0, scuttle_bob))
+	var xform := Transform2D(rot, Vector2(sx * squash_x, squash_y), 0.0, feet + Vector2(0.0, scuttle_bob))
 	c.draw_set_transform_matrix(xform)
 	c.draw_texture_rect(tex, Rect2(Vector2(-w * 0.5, -height), Vector2(w, height)), false, modulate)
 	c.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
@@ -183,9 +193,10 @@ static func _draw_elite_crown(c: CanvasItem, feet: Vector2, top_y: float, radius
 
 
 # ==============================================================================
-# 1. EROE: OPERATIVI CYBERPUNK 3D STILIZZATI CON CICLO DI CORSA REALE A SPRITE-SHEET
+# 1. EROE: OPERATIVI CYBERPUNK 3D STILIZZATI CON CICLO DI CORSA FLUIDO E COERENTE
 # ==============================================================================
-const HERO_RUN_SEQ: Array[int] = [1, 2, 3, 2]
+# Sequenza coerente [1, 0, 3, 0] (tutti con prospettiva 3/4 laterale, elimina lo scatto frontale di f2!)
+const HERO_RUN_SEQ: Array[int] = [1, 0, 3, 0]
 
 
 static func draw_hero(
@@ -224,15 +235,15 @@ static func draw_hero(
 		mv = Vector2(cos_a, sin_a)
 	var move_ratio: float = clampf(mv.length(), 0.0, 1.0) if (is_moving and not use_parade) else 0.0
 
-	# Direzione dello sguardo 3/4: in parata guarda a destra; se spara punta il bersaglio; se corre guarda dove va!
+	# Direzione dello sguardo 3/4 con isteresi (evita sfarfallii destra/sinistra quando ci si muove in verticale!)
 	var face_left: bool = false
 	if not use_parade:
 		if is_shooting:
-			face_left = cos_a < -0.05
-		elif move_ratio > 0.08 and absf(mv.x) > 0.08:
-			face_left = mv.x < 0.0
+			face_left = _resolve_facing_left(c, cos_a, 0.14)
+		elif move_ratio > 0.08:
+			face_left = _resolve_facing_left(c, mv.x, 0.24)
 		else:
-			face_left = cos_a < -0.05
+			face_left = _resolve_facing_left(c, cos_a, 0.20)
 	var face_sign: float = -1.0 if face_left else 1.0
 
 	# Se arretra sparando (kiting), inverte la sequenza dei frame così fa veri passi all'indietro senza moonwalk!
@@ -244,23 +255,23 @@ static func draw_hero(
 	var recoil_phase: float = fmod(anim_t * 11.5, 1.0) if is_shooting else 1.0
 	var recoil_kick: float = clampf(shot_kick_override, 0.0, 1.0) if shot_kick_override >= 0.0 else (clampf(1.0 - recoil_phase * 2.6, 0.0, 1.0) if is_shooting else 0.0)
 
-	# Selezione frame sprite-sheet: f0 = Idle pronto, [f1, f2, f3, f2] = Ciclo di corsa reale a 4 tempi!
+	# Selezione frame sprite-sheet fluida e naturale proporzionale alla velocità di corsa
 	var frame_idx: int = 0
-	var run_fps: float = 10.4
+	var run_fps: float = 8.2 * clampf(move_ratio, 0.65, 1.15)
 	var step_wave: float = sin(anim_t * run_fps * PI * 0.5)
 	if move_ratio > 0.08:
 		var seq_step: int = posmod(int(floor(anim_t * run_fps)) * stride_dir, 4)
 		frame_idx = HERO_RUN_SEQ[seq_step]
 
 	var idle_amt: float = 1.0 - move_ratio
-	var idle_breath: float = sin(anim_t * 4.0) * idle_amt
-	var run_hop: float = -absf(step_wave) * 2.8 * move_ratio
-	var bob: float = (run_hop + idle_breath * 1.4 - recoil_kick * 1.3) * k
+	var idle_breath: float = sin(anim_t * 3.4) * idle_amt
+	var run_hop: float = -absf(step_wave) * 2.2 * move_ratio
+	var bob: float = (run_hop + idle_breath * 1.1 - recoil_kick * 1.1) * k
 
-	# Squash & stretch elastico da vero action-game 3D stilizzato (stile Brawl Stars / Archero 2)
-	var squash_y: float = 1.0 + idle_breath * 0.022 + (absf(step_wave) - 0.5) * 0.036 * move_ratio
-	var squash_x: float = 1.0 - idle_breath * 0.012 - (absf(step_wave) - 0.5) * 0.024 * move_ratio
-	var lean_rot: float = clampf(mv.x * 0.085, -0.09, 0.09) * move_ratio - face_sign * recoil_kick * 0.055
+	# Squash & stretch sottile e naturale (zero effetto molla esagerato)
+	var squash_y: float = 1.0 + idle_breath * 0.015 + (absf(step_wave) - 0.5) * 0.022 * move_ratio
+	var squash_x: float = 1.0 - idle_breath * 0.008 - (absf(step_wave) - 0.5) * 0.016 * move_ratio
+	var lean_rot: float = clampf(mv.x * 0.055, -0.06, 0.06) * move_ratio - face_sign * recoil_kick * 0.045
 
 	var recoil_shift := -Vector2(cos_a, sin_a * 0.30) * (3.4 * recoil_kick * k)
 	var feet := Vector2(recoil_shift.x, 19.0 * k)
@@ -442,7 +453,7 @@ static func _draw_stylized_hero_weapon(
 # 2. NEMICO BASE 1: MANTIS STALKER (ARACNIDE AGILE CON ZAMPE ARTICOLATE)
 # ==============================================================================
 static func draw_melee_enemy(c: CanvasItem, world_id: String, anim_t: float, accent: Color, aim_angle: float, is_elite: bool = false, lunge_ratio: float = 0.0) -> void:
-	var face_left := cos(aim_angle) < 0.0
+	var face_left := _resolve_facing_left(c, cos(aim_angle), 0.24)
 	var prof := _get_world_profile(world_id)
 	var glow: Color = prof.get("glow", accent)
 	var armor_mod: Color = prof.get("armor", Color.WHITE)
@@ -468,7 +479,7 @@ static func draw_melee_enemy(c: CanvasItem, world_id: String, anim_t: float, acc
 # 3. NEMICO BASE 2: HOVER-WASP SNIPER DRONE
 # ==============================================================================
 static func draw_ranged_enemy(c: CanvasItem, anim_t: float, _accent: Color, aim_angle: float, is_charging: bool, world_id: String = "world_1", is_elite: bool = false) -> void:
-	var face_left := cos(aim_angle) < 0.0
+	var face_left := _resolve_facing_left(c, cos(aim_angle), 0.24)
 	var hover := sin(anim_t * 4.6) * 4.5
 	var wing_buzz := sin(anim_t * 24.0) * 0.035
 	var bank_rot := cos(aim_angle) * 0.10 + sin(anim_t * 3.2) * 0.05 + wing_buzz
@@ -505,7 +516,7 @@ static func draw_ranged_enemy(c: CanvasItem, anim_t: float, _accent: Color, aim_
 # 4. NEMICO BASE 3: GOLIATH MORTAR MECH (CON BUSTO+BRACCIA SEPARATI DALLE GAMBE!)
 # ==============================================================================
 static func draw_heavy_enemy(c: CanvasItem, anim_t: float, charge_ratio: float, aim_angle: float, world_id: String = "world_1", is_elite: bool = false) -> void:
-	var face_left := cos(aim_angle) < 0.0
+	var face_left := _resolve_facing_left(c, cos(aim_angle), 0.24)
 	var stride_phase: float = anim_t * 7.2
 	var sway := sin(stride_phase) * 0.048
 	var prof := _get_world_profile(world_id)
@@ -551,7 +562,7 @@ static func draw_special_enemy(
 	is_elite: bool = false,
 	vel: Vector2 = Vector2.ZERO
 ) -> void:
-	var face_left := cos(aim_angle) < 0.0
+	var face_left := _resolve_facing_left(c, cos(aim_angle), 0.24)
 	var prof := _get_world_profile(world_id)
 	var armor_mod: Color = prof.get("armor", Color.WHITE)
 
@@ -656,7 +667,7 @@ static func draw_special_enemy(
 static func draw_boss(c: CanvasItem, world_id: String, anim_t: float, boss_col: Color, in_phase_2: bool, aim_angle: float, attack_telegraph: float = 0.0) -> void:
 	var prof := _get_world_profile(world_id)
 	var active_col: Color = Color(1.0, 0.16, 0.24, 1.0) if in_phase_2 else prof.get("glow", boss_col)
-	var face_left := cos(aim_angle) < 0.0
+	var face_left := _resolve_facing_left(c, cos(aim_angle), 0.24)
 	var stride_phase: float = anim_t * (6.4 if in_phase_2 else 4.6)
 
 	draw_ground_shadow(c, Vector2(0, 44), 54.0, 0.68)

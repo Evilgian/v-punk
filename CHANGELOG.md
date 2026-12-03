@@ -1,5 +1,23 @@
 # Changelog — V-Punk: Rogue Protocol
 
+## v3.0 — Restyling UI Dark-Glass Moderno, Selezione Mondi Chiara & Animazioni Naturali
+
+### 1. Restyling Completo della UI Cyberpunk (Modern Dark-Glass Sci-Fi)
+- **Nuovo Pack 9-Slice ad Alta Definizione (`ui_panel_cyber_3d`, `ui_btn_*`, `ui_card_*`)**: eliminati i vecchi pulsanti piatti giallo/rosso stile retro in favore di pannelli in vetro scuro satinato con gradienti morbidi, riflessi speculari superiori, bordi neon sottili e pulsanti primari ambra-oro 3D con vera profondità visiva su tutte le schermate (Home, Inventario, Mercato, Sinapsi, Contratti, HUD, Pausa, Level-Up).
+- **Tema Coerente (`CyberTheme`)**: arrotondamento moderno (`corner_radius = 9-14px`), ombre morbide e contrasto pulito su pillole risorse, tab secondari e contenitori.
+
+### 2. Selezione del Mondo & Stato Completamento Cristallini
+- **Riepilogo Campagna Immediato (`✓ COMPLETATI: X / 12`)** in cima alla Mappa Settori.
+- **Griglia 12 Settori Ridisegnata (`42px`)**: i mondi completati mantengono sempre il **verde smeraldo con spunta `✓`** anche quando selezionati (bordo bianco luminoso di selezione), i settori bloccati mostrano chiaramente `🔒`, e quelli con premi pronti mostrano `★`.
+- **Badge di Stato Grande sulla Card Settore**: indica subito se il settore visualizzato è **`✓ SETTORE COMPLETATO AL 100%`**, **`▶ SETTORE ATTIVO (ZONA X/Y)`** o **`🔒 BLOCCATO`**.
+
+### 3. Movimenti & Animazioni Naturali (Eroe e Nemici)
+- **Ciclo di Corsa Eroe Fluido (`[1, 0, 3, 0]`)**: rimosso lo scatto innaturale del frame frontale `f2`, velocità passo legata al movimento reale e aggiunta **accelerazione/decelerazione morbida** (`move_toward`) mantenendo reattività istantanea.
+- **Zero Sfarfallio Destra/Sinistra (Isteresi Direzionale)**: sia l'eroe sia tutti i nemici e boss ora usano una deadzone di orientamento (`_resolve_facing_left`), eliminando i continui flip orizzontali quando ci si muove in verticale.
+- **Nemici Solidi e Organici**: rimossa la deformazione elastica "gelatina" (`gait_shear`) dagli aracnidi/nemici e aggiunta interpolazione fluida della velocità (`lerp`) per curve naturali.
+
+---
+
 ## v2.9 — Overhaul Grafico 3D Stilizzato, Luci Dinamiche, Gameplay & Ottimizzazione Mobile
 
 ### 1. Grafica 3D Stilizzata (Stile *Archero 2 / Brawl Stars*), Luci & Bloom HDR
